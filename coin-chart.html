@@ -28,7 +28,7 @@ header,#tools{background:var(--panel);border-bottom:1px solid var(--line)}
 #ohlc,.small{font-size:11px;color:var(--muted)}
 main{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 #chart{position:relative;flex:1;min-height:180px;touch-action:none}
-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#cloud,#draw{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 #draw{z-index:4}
 #draw.on{pointer-events:auto;cursor:crosshair;touch-action:none}
 #pane{height:180px;flex-shrink:0;border-top:1px solid var(--line)}
@@ -265,7 +265,9 @@ async function load(){
   const data=await klines();
   if(id!==reqId)return;
   rows=data;hasMore=data.length===1000;
-  setCandles();update();ts.fitContent();showPrice(rows.at(-1));
+  setCandles();update();
+  active=chart;ts.setVisibleLogicalRange({from:rows.length-150,to:rows.length+30});
+  showPrice(rows.at(-1));
   loadingOld=false;connect(id);
  }catch(e){if(id===reqId){console.error(e);status('차트 데이터 로딩 실패','error')}}
 }
@@ -409,20 +411,38 @@ const groupOf=d=>d.groupId?drawings.filter(x=>x.groupId===d.groupId).map(x=>x.id
 const picked=()=>drawings.filter(d=>selected.has(d.id));
 const editable=()=>allLocked?[]:picked().filter(d=>!d.locked);
 function button(text,fn,disabled){const b=document.createElement('button');b.textContent=text;b.onclick=fn;b.disabled=!!disabled;return b}
+/* 그룹은 목록에서 한 줄로 표시 */
+function listRow(members){
+ const x=members[0],isGroup=members.length>1;
+ const allSel=members.every(m=>selected.has(m.id)),locked=members.every(m=>m.locked);
+ const title=isGroup?`[그룹 ${members.length}개] ${x.groupName||'이름 없음'}`:nameOf(x);
+ const el=document.createElement('div');el.className='row'+(allSel?' sel':'');
+ const box=document.createElement('input');box.type='checkbox';box.checked=allSel;
+ box.onchange=()=>{members.forEach(m=>box.checked?selected.add(m.id):selected.delete(m.id));refresh(true)};
+ const name=document.createElement('span');name.className='name';name.textContent=name.title=title;
+ el.append(box,name,
+  button('이름 변경',()=>{
+   const v=prompt(isGroup?'그룹 이름 (40자 이하)':'드로잉 이름 (40자 이하)',isGroup?x.groupName||'':nameOf(x))?.trim();
+   if(!v)return;
+   members.forEach(m=>m[isGroup?'groupName':'name']=v.slice(0,40));refresh(true);
+  },locked||allLocked),
+  button(locked?'잠금 해제':'잠금',()=>{members.forEach(m=>m.locked=!locked);refresh(true)}),
+  button('선택',()=>{setTool('none');selected=new Set(members.map(m=>m.id));refresh(true)}),
+  button('삭제',()=>{
+   const ids=members.filter(m=>!m.locked).map(m=>m.id);
+   if(!isGroup||confirm(`그룹의 드로잉 ${ids.length}개를 삭제할까요? (잠금된 것은 제외)`))remove(ids);
+  },locked||allLocked));
+ return el;
+}
 function refresh(save){
  const list=picked(),d=list[0],ed=editable(),lines=ed.filter(x=>x.type!=='text');
- $('drawList').replaceChildren(...drawings.map(x=>{
-  const el=document.createElement('div');el.className='row'+(selected.has(x.id)?' sel':'');
-  const box=document.createElement('input');box.type='checkbox';box.checked=selected.has(x.id);
-  box.onchange=()=>{groupOf(x).forEach(id=>box.checked?selected.add(id):selected.delete(id));refresh(true)};
-  const name=document.createElement('span');name.className='name';name.textContent=name.title=(x.groupId?'[그룹] ':'')+nameOf(x);
-  el.append(box,name,
-   button('이름 변경',()=>{const v=prompt('드로잉 이름 (40자 이하)',nameOf(x))?.trim();if(v){x.name=v.slice(0,40);refresh(true)}},x.locked||allLocked),
-   button(x.locked?'잠금 해제':'잠금',()=>{x.locked=!x.locked;refresh(true)}),
-   button('선택',()=>{setTool('none');selected=new Set(groupOf(x));refresh(true)}),
-   button('삭제',()=>remove([x.id]),x.locked||allLocked));
-  return el;
- }));
+ const bundles=new Map();
+ for(const x of drawings){
+  const key=x.groupId||x.id;
+  if(!bundles.has(key))bundles.set(key,[]);
+  bundles.get(key).push(x);
+ }
+ $('drawList').replaceChildren(...[...bundles.values()].map(listRow));
  $('lockSel').textContent=list.length&&list.every(x=>x.locked)?'선택 잠금 해제':'선택 잠금';
  $('lockSel').disabled=!list.length||allLocked;
  $('delSel').disabled=!ed.length;
@@ -445,7 +465,7 @@ function setTool(t){
 }
 function add(type,a,extra){
  const d={id:Date.now(),type,a,color:val('textColor'),width:1,opacity:100,locked:false,...extra};
- drawings.push(d);selected=new Set([d.id]);refresh(true);
+ drawings.push(d);setTool('none');selected=new Set([d.id]);refresh(true);
 }
 const fontSize=()=>clamp(num('textSize',14),8,48);
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
@@ -455,11 +475,12 @@ $('clearSel').onclick=()=>{selected.clear();refresh(true)};
 $('group').onclick=()=>{
  const l=picked();
  if(l.length<2||l.some(d=>d.locked))return alert('잠기지 않은 드로잉을 2개 이상 선택하세요.');
- const g='group_'+Date.now();l.forEach(d=>d.groupId=g);refresh(true);
+ const g='group_'+Date.now(),title=l.find(d=>d.groupName)?.groupName||'그룹 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+ l.forEach(d=>{d.groupId=g;d.groupName=title});refresh(true);
 };
 $('ungroup').onclick=()=>{
  const g=new Set(picked().map(d=>d.groupId).filter(Boolean));
- drawings.forEach(d=>{if(g.has(d.groupId))delete d.groupId});refresh(true);
+ drawings.forEach(d=>{if(g.has(d.groupId)){delete d.groupId;delete d.groupName}});refresh(true);
 };
 $('lockSel').onclick=()=>{const l=picked(),lock=l.some(d=>!d.locked);l.forEach(d=>d.locked=lock);refresh(true)};
 $('delSel').onclick=()=>{const l=editable();if(l.length&&confirm(l.length+'개의 드로잉을 삭제할까요? (잠금된 것은 제외)'))remove(l.map(d=>d.id))};
@@ -606,10 +627,13 @@ $('close').onclick=()=>$('panel').classList.remove('open');
 $('symbol').onchange=$('interval').onchange=e=>{state[e.target.id]=e.target.value;load();scheduleSave()};
 $$('[data-market]').forEach(b=>b.onclick=()=>{state.market=b.dataset.market;syncHeader();load();scheduleSave()});
 
-let syncing=false;
+let active=chart; // 사용자가 조작 중인 차트만 다른 쪽에 위치를 전달
+for(const [id,c] of [['chart',chart],['pane',pane]])
+ for(const t of ['pointerdown','wheel','touchstart'])
+  $(id).addEventListener(t,()=>{active=c},{capture:true,passive:true});
 const link=(from,to)=>from.timeScale().subscribeVisibleLogicalRangeChange(r=>{
- if(syncing||!r)return;
- syncing=true;to.timeScale().setVisibleLogicalRange(r);syncing=false;
+ if(from!==active||!r)return;
+ to.timeScale().setVisibleLogicalRange(r);
 });
 link(chart,pane);link(pane,chart);
 ts.subscribeVisibleLogicalRangeChange(()=>{loadOlder();redraw()});
