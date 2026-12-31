@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -265,7 +264,6 @@ button:hover,select:hover{border-color:#8793a3}
 
   <span class="spacer"></span>
 
-  <button id="colorBtn"></button>
   <button id="indicatorBtn">지표 설정</button>
 </header>
 
@@ -295,7 +293,7 @@ button:hover,select:hover{border-color:#8793a3}
         <input id="showTenkan" type="checkbox" checked>
         <label>전환선</label>
         <input id="tenkanLen" type="number" min="1" value="9">
-        <input id="tenkanWidth" type="number" min="1" max="4" value="1" title="굵기">
+        <input id="tenkanWidth" type="number" min="1" max="4" value="1">
         <input id="tenkanColor" type="color" value="#2962ff">
         <span></span>
       </div>
@@ -431,10 +429,6 @@ button:hover,select:hover{border-color:#8793a3}
 
 'use strict';
 
-// ======================================
-// 기본 설정
-// ======================================
-
 var $ = function(id){
   return document.getElementById(id);
 };
@@ -460,15 +454,9 @@ var API = {
 };
 
 var COLORS = {
-  kr:{
-    up:'#f0455a',
-    down:'#3b82f6',
-    label:'색상: 한국식'
-  },
   global:{
     up:'#2fbf71',
-    down:'#ef4444',
-    label:'색상: 글로벌'
+    down:'#ef4444'
   }
 };
 
@@ -476,12 +464,14 @@ var state = {
   market:'spot',
   symbol:'BTCUSDT',
   interval:'15m',
-  colorMode:'kr'
+  colorMode:'global'
 };
 
 var rows = [];
 var socket = null;
 var token = 0;
+var historyLoading = false;
+var hasMoreHistory = true;
 
 // ======================================
 // 이동평균선 설정 UI 10개 생성
@@ -637,12 +627,12 @@ function setPrecision(p){
 }
 
 function volColor(r){
-  var c = COLORS[state.colorMode];
+  var c = COLORS.global;
   return (r.close>=r.open ? c.up : c.down)+'88';
 }
 
 function showCandle(r){
-  var c = COLORS[state.colorMode];
+  var c = COLORS.global;
 
   $('price').textContent = fmtPrice(r.close);
   $('price').style.color =
@@ -666,11 +656,11 @@ function setStatus(text,cls){
 }
 
 // ======================================
-// 캔들 색상
+// 캔들 색상 - 글로벌 고정
 // ======================================
 
 function applyColors(){
-  var c = COLORS[state.colorMode];
+  var c = COLORS.global;
 
   candleSeries.applyOptions({
     upColor:c.up,
@@ -680,8 +670,6 @@ function applyColors(){
     wickUpColor:c.up,
     wickDownColor:c.down
   });
-
-  $('colorBtn').textContent = c.label;
 
   if(rows.length){
     volumeSeries.setData(rows.map(function(r){
@@ -1142,7 +1130,10 @@ var resizeObserver = new ResizeObserver(function(){
 resizeObserver.observe($('chart'));
 
 chart.timeScale().subscribeVisibleTimeRangeChange(drawCloud);
-chart.timeScale().subscribeVisibleLogicalRangeChange(drawCloud);
+chart.timeScale().subscribeVisibleLogicalRangeChange(function(){
+  drawCloud();
+  loadOlderCandles();
+});
 
 // ======================================
 // 십자선
@@ -1196,6 +1187,7 @@ function openSocket(id){
 
     var r = {
       time:toLocalTime(k.t),
+      openTime:+k.t,
       open:+k.o,
       high:+k.h,
       low:+k.l,
@@ -1209,10 +1201,6 @@ function openSocket(id){
       rows[rows.length-1] = r;
     }else{
       rows.push(r);
-
-      if(rows.length>500){
-        rows.shift();
-      }
     }
 
     candleSeries.update({
@@ -1256,6 +1244,9 @@ async function load(){
   var id = ++token;
 
   closeSocket();
+  historyLoading = false;
+  hasMoreHistory = true;
+
   setStatus('불러오는 중...');
 
   try{
@@ -1263,7 +1254,7 @@ async function load(){
       API[state.market].rest+
       '?symbol='+state.symbol+
       '&interval='+state.interval+
-      '&limit=500';
+      '&limit=1000';
 
     var response = await fetch(url);
 
@@ -1278,6 +1269,7 @@ async function load(){
     rows = data.map(function(k){
       return {
         time:toLocalTime(k[0]),
+        openTime:+k[0],
         open:+k[1],
         high:+k[2],
         low:+k[3],
@@ -1315,6 +1307,7 @@ async function load(){
     showLast();
     drawCloud();
 
+    hasMoreHistory = data.length===1000;
     openSocket(id);
 
   }catch(e){
@@ -1324,6 +1317,116 @@ async function load(){
 
     setStatus(
       '데이터를 불러오지 못했어요. Binance 접속을 확인해 주세요.',
+      'error'
+    );
+  }
+}
+
+// ======================================
+// 과거 캔들 추가 로딩
+// ======================================
+
+async function loadOlderCandles(){
+  if(historyLoading || !hasMoreHistory || !rows.length) return;
+
+  var id = token;
+  var oldest = rows[0];
+
+  if(!oldest.openTime) return;
+
+  var visible = chart.timeScale().getVisibleLogicalRange();
+
+  if(!visible || visible.from > 80) return;
+
+  historyLoading = true;
+  setStatus('과거 캔들 불러오는 중...');
+
+  try{
+    var url =
+      API[state.market].rest+
+      '?symbol='+state.symbol+
+      '&interval='+state.interval+
+      '&endTime='+(oldest.openTime-1)+
+      '&limit=1000';
+
+    var response = await fetch(url);
+
+    if(!response.ok){
+      throw new Error('HTTP '+response.status);
+    }
+
+    var data = await response.json();
+
+    if(id!==token) return;
+
+    var older = data.map(function(k){
+      return {
+        time:toLocalTime(k[0]),
+        openTime:+k[0],
+        open:+k[1],
+        high:+k[2],
+        low:+k[3],
+        close:+k[4],
+        volume:+k[5]
+      };
+    }).filter(function(r){
+      return r.time < oldest.time;
+    });
+
+    if(!older.length){
+      hasMoreHistory = false;
+      historyLoading = false;
+      setStatus('과거 데이터의 시작 지점입니다.','live');
+      return;
+    }
+
+    var previousRange = chart.timeScale().getVisibleLogicalRange();
+    var addedCount = older.length;
+
+    rows = older.concat(rows);
+
+    candleSeries.setData(rows.map(function(r){
+      return {
+        time:r.time,
+        open:r.open,
+        high:r.high,
+        low:r.low,
+        close:r.close
+      };
+    }));
+
+    volumeSeries.setData(rows.map(function(r){
+      return {
+        time:r.time,
+        value:r.volume,
+        color:volColor(r)
+      };
+    }));
+
+    updateIndicators();
+    drawCloud();
+
+    if(previousRange){
+      chart.timeScale().setVisibleLogicalRange({
+        from:previousRange.from+addedCount,
+        to:previousRange.to+addedCount
+      });
+    }
+
+    hasMoreHistory = data.length===1000;
+    historyLoading = false;
+
+    setStatus('실시간 연결됨','live');
+
+  }catch(e){
+    if(id!==token) return;
+
+    console.error(e);
+
+    historyLoading = false;
+
+    setStatus(
+      '과거 데이터 로딩 실패. 다시 왼쪽으로 이동해 주세요.',
       'error'
     );
   }
@@ -1400,17 +1503,6 @@ $('marketGroup').addEventListener('click',function(e){
   );
 
   load();
-});
-
-// ======================================
-// 캔들 색상
-// ======================================
-
-$('colorBtn').addEventListener('click',function(){
-  state.colorMode =
-    state.colorMode==='kr' ? 'global' : 'kr';
-
-  applyColors();
 });
 
 // ======================================
