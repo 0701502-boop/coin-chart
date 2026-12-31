@@ -1875,6 +1875,1009 @@ renderDrawingList = function(){
 renderDrawingList();
 
 /* 드로잉 이름 변경 기능 완료 */
+/* =====================================================
+   Coin Chart Pro 추가 기능 1부
+   지표별 투명도 설정
+===================================================== */
+
+const opacityTargets = [
+  ['tenkan', '전환선', 100],
+  ['kijun', '기준선', 100],
+  ['spanA', '선행스팬 A', 100],
+  ['spanB', '선행스팬 B', 100],
+  ['chikou', '후행스팬', 100],
+  ['stUp', 'Supertrend 상승선', 100],
+  ['stDown', 'Supertrend 하락선', 100],
+  ['bbUpper', '볼린저밴드 상단', 100],
+  ['bbMiddle', '볼린저밴드 중앙', 100],
+  ['bbLower', '볼린저밴드 하단', 100],
+  ['sar', 'Parabolic SAR', 100],
+  ['rsi', 'RSI', 100]
+];
+
+function addOpacityControl(id, label, target, value = 100) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `
+    <label>${label} 투명도</label>
+    <input type="range" min="0" max="100" step="1"
+      id="opacity_${id}" value="${value}">
+    <span class="small" id="opacityValue_${id}">${value}%</span>
+  `;
+  target.appendChild(row);
+
+  const slider = row.querySelector('input');
+  slider.addEventListener('input', () => {
+    $('opacityValue_' + id).textContent = slider.value + '%';
+    applyIndicatorOpacity();
+    scheduleSave();
+  });
+}
+
+function opacityValue(id) {
+  const el = $('opacity_' + id);
+  return el ? Math.max(0, Math.min(100, Number(el.value))) : 100;
+}
+
+function hexToRgba(hex, opacity) {
+  let value = String(hex || '#ffffff').replace('#', '');
+  if (value.length === 3) {
+    value = value.split('').map(x => x + x).join('');
+  }
+
+  const r = parseInt(value.substring(0, 2), 16);
+  const g = parseInt(value.substring(2, 4), 16);
+  const b = parseInt(value.substring(4, 6), 16);
+
+  return `rgba(${r},${g},${b},${opacity / 100})`;
+}
+
+function applyIndicatorOpacity() {
+  const lineSettings = [
+    ['tenkan', 'tenkanColor'],
+    ['kijun', 'kijunColor'],
+    ['spanA', 'spanAColor'],
+    ['spanB', 'spanBColor'],
+    ['chikou', 'chikouColor']
+  ];
+
+  lineSettings.forEach(([key, colorId]) => {
+    L[key].applyOptions({
+      color: hexToRgba($(colorId).value, opacityValue(key))
+    });
+  });
+
+  L.st.applyOptions({
+    color: hexToRgba($('stUpColor').value, opacityValue('stUp'))
+  });
+
+  L.bbU.applyOptions({
+    color: hexToRgba($('bbUpperColor').value, opacityValue('bbUpper'))
+  });
+
+  L.bbM.applyOptions({
+    color: hexToRgba($('bbMiddleColor').value, opacityValue('bbMiddle'))
+  });
+
+  L.bbL.applyOptions({
+    color: hexToRgba($('bbLowerColor').value, opacityValue('bbLower'))
+  });
+
+  L.sar.applyOptions({
+    color: hexToRgba($('sarColor').value, opacityValue('sar'))
+  });
+
+  rsiLine.applyOptions({
+    color: hexToRgba($('rsiColor').value, opacityValue('rsi'))
+  });
+
+  // 이동평균선 10개 각각 별도 투명도
+  for (let i = 0; i < 10; i++) {
+    const color = $('maColor' + i).value;
+    const alpha = opacityValue('ma' + i);
+
+    maLines[i].applyOptions({
+      color: hexToRgba(color, alpha)
+    });
+  }
+
+  // Supertrend 상승/하락 색상 개별 투명도 적용
+  updateSupertrendOpacity();
+}
+
+/* 투명도 설정 UI 생성 */
+const ichimokuSection = $('tenkanColor').closest('.section');
+const stSection = $('stUpColor').closest('.section');
+const bbSection = $('bbUpperColor').closest('.section');
+const sarSection = $('sarColor').closest('.section');
+const rsiSection = $('rsiColor').closest('.section');
+
+opacityTargets.forEach(([id, label]) => {
+  let target = ichimokuSection;
+
+  if (id === 'stUp' || id === 'stDown') target = stSection;
+  if (id.startsWith('bb')) target = bbSection;
+  if (id === 'sar') target = sarSection;
+  if (id === 'rsi') target = rsiSection;
+
+  addOpacityControl(id, label, target, 100);
+});
+
+/* MA 10개 각각 투명도 UI */
+for (let i = 0; i < 10; i++) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `
+    <label>MA ${i + 1} 투명도</label>
+    <input type="range" min="0" max="100" value="100"
+      id="opacity_ma${i}">
+    <span class="small" id="opacityValue_ma${i}">100%</span>
+  `;
+
+  $('maSettings').appendChild(row);
+
+  row.querySelector('input').addEventListener('input', () => {
+    $('opacityValue_ma' + i).textContent =
+      $('opacity_ma' + i).value + '%';
+
+    applyIndicatorOpacity();
+    scheduleSave();
+  });
+}
+
+/* Supertrend 상승/하락 개별 투명도 */
+function updateSupertrendOpacity() {
+  if (!rows.length) return;
+
+  const n = rows.length;
+  const len = Math.max(1, +$('atrLen').value || 10);
+  const factor = +$('stFactor').value || 3;
+
+  let tr = [], atr = [], upper = [], lower = [], dir = [], out = [];
+
+  for (let i = 0; i < n; i++) {
+    const pc = i ? rows[i - 1].close : rows[i].close;
+
+    tr[i] = Math.max(
+      rows[i].high - rows[i].low,
+      Math.abs(rows[i].high - pc),
+      Math.abs(rows[i].low - pc)
+    );
+
+    if (i === len - 1) {
+      atr[i] = tr.slice(0, len).reduce((a, b) => a + b, 0) / len;
+    } else if (i >= len) {
+      atr[i] = (atr[i - 1] * (len - 1) + tr[i]) / len;
+    }
+
+    if (atr[i] === undefined) {
+      out[i] = null;
+      dir[i] = 1;
+      continue;
+    }
+
+    const mid = (rows[i].high + rows[i].low) / 2;
+    const bu = mid + factor * atr[i];
+    const bl = mid - factor * atr[i];
+
+    if (i === len - 1) {
+      upper[i] = bu;
+      lower[i] = bl;
+      dir[i] = 1;
+    } else {
+      upper[i] =
+        bu < upper[i - 1] || rows[i - 1].close > upper[i - 1]
+          ? bu : upper[i - 1];
+
+      lower[i] =
+        bl > lower[i - 1] || rows[i - 1].close < lower[i - 1]
+          ? bl : lower[i - 1];
+
+      dir[i] = dir[i - 1] === 1
+        ? (rows[i].close > upper[i] ? -1 : 1)
+        : (rows[i].close < lower[i] ? 1 : -1);
+    }
+
+    out[i] = dir[i] === -1 ? lower[i] : upper[i];
+  }
+
+  const up = opacityValue('stUp');
+  const down = opacityValue('stDown');
+
+  const data = [];
+
+  out.forEach((value, i) => {
+    if (value === null) return;
+
+    const bullish = dir[i] === -1;
+
+    data.push({
+      time: rows[i].time,
+      value,
+      color: bullish
+        ? hexToRgba($('stUpColor').value, up)
+        : hexToRgba($('stDownColor').value, down)
+    });
+  });
+
+  L.st.setData($('showST').checked ? data : []);
+}
+
+/* MA 계산 이후에도 투명도 유지 */
+const originalCalculateMAOpacity = calculateMA;
+
+calculateMA = function() {
+  originalCalculateMAOpacity();
+  applyIndicatorOpacity();
+};
+
+/* 지표 업데이트 후 투명도 재적용 */
+const originalUpdateIndicatorsOpacity = updateIndicators;
+
+updateIndicators = function() {
+  originalUpdateIndicatorsOpacity();
+  applyIndicatorOpacity();
+};
+
+/* Supertrend 계산 후 개별 투명도 적용 */
+const originalCalculateSupertrendOpacity = calculateSupertrend;
+
+calculateSupertrend = function() {
+  originalCalculateSupertrendOpacity();
+  updateSupertrendOpacity();
+};
+
+/* 색상 변경 시 투명도 유지 */
+[
+  'tenkanColor', 'kijunColor', 'spanAColor',
+  'spanBColor', 'chikouColor',
+  'stUpColor', 'stDownColor',
+  'bbUpperColor', 'bbMiddleColor', 'bbLowerColor',
+  'sarColor', 'rsiColor'
+].forEach(id => {
+  $(id).addEventListener('input', applyIndicatorOpacity);
+});
+
+/* 투명도 0~100 설정 저장 및 복원은 기존 serialize/applySettings와 연결 */
+const originalSerializeOpacity = serialize;
+
+serialize = function() {
+  const data = originalSerializeOpacity();
+
+  data.opacitySettings = {};
+
+  document.querySelectorAll('#indicatorPanel input[type="range"]').forEach(el => {
+    if (el.id.startsWith('opacity_')) {
+      data.opacitySettings[el.id] = el.value;
+    }
+  });
+
+  return data;
+};
+
+const originalApplySettingsOpacity = applySettings;
+
+applySettings = function(data) {
+  originalApplySettingsOpacity(data);
+
+  Object.entries(data.opacitySettings || {}).forEach(([id, value]) => {
+    const el = $(id);
+    if (el) {
+      el.value = Math.max(0, Math.min(100, Number(value)));
+      const label = $('opacityValue_' + id.replace('opacity_', ''));
+      if (label) label.textContent = el.value + '%';
+    }
+  });
+
+  applyIndicatorOpacity();
+};
+
+/* =====================================================
+   Coin Chart Pro 추가 기능 2부
+   드로잉 다중 선택 / 그룹 / 그룹 이동
+===================================================== */
+
+let selectedDrawingIds = new Set();
+let drawingGroupCounter = 1;
+
+/* 다중 선택용 도구 버튼 */
+const multiToolbar = document.createElement('span');
+
+multiToolbar.style.cssText =
+  'display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;padding:2px 5px;border-left:1px solid #465466;margin-left:4px';
+
+multiToolbar.innerHTML = `
+  <button id="selectAllDrawingsBtn">전체 선택</button>
+  <button id="clearDrawingSelectionBtn">선택 해제</button>
+  <button id="groupDrawingsBtn">그룹 묶기</button>
+  <button id="ungroupDrawingsBtn">그룹 해제</button>
+`;
+
+$('drawingToolbar').appendChild(multiToolbar);
+
+/* 선택 상태 갱신 */
+function setDrawingSelection(ids) {
+  selectedDrawingIds = new Set(ids);
+  selectedDrawing = selectedDrawingIds.size
+    ? [...selectedDrawingIds][0]
+    : null;
+
+  renderDrawingList();
+  syncSelectedControls();
+  drawAll();
+}
+
+/* 그룹 ID 생성 */
+function createDrawingGroupId() {
+  return 'group_' + Date.now() + '_' + drawingGroupCounter++;
+}
+
+/* 전체 선택 */
+$('selectAllDrawingsBtn').onclick = () => {
+  setDrawingSelection(drawings.map(d => d.id));
+};
+
+/* 선택 해제 */
+$('clearDrawingSelectionBtn').onclick = () => {
+  setDrawingSelection([]);
+};
+
+/* 선택 객체 그룹 묶기 */
+$('groupDrawingsBtn').onclick = () => {
+  const selected = drawings.filter(d =>
+    selectedDrawingIds.has(d.id)
+  );
+
+  if (selected.length < 2) {
+    alert('그룹으로 묶을 드로잉을 2개 이상 선택하세요.');
+    return;
+  }
+
+  if (selected.some(d => d.locked)) {
+    alert('잠금된 드로잉이 포함되어 있습니다. 잠금을 해제한 뒤 그룹으로 묶어주세요.');
+    return;
+  }
+
+  const groupId = createDrawingGroupId();
+
+  selected.forEach(d => {
+    d.groupId = groupId;
+  });
+
+  renderDrawingList();
+  drawAll();
+  scheduleSave();
+};
+
+/* 선택 객체 그룹 해제 */
+$('ungroupDrawingsBtn').onclick = () => {
+  const selected = drawings.filter(d =>
+    selectedDrawingIds.has(d.id)
+  );
+
+  const groupIds = new Set(
+    selected.map(d => d.groupId).filter(Boolean)
+  );
+
+  if (!groupIds.size) {
+    alert('선택한 드로잉에 그룹이 없습니다.');
+    return;
+  }
+
+  drawings.forEach(d => {
+    if (groupIds.has(d.groupId)) {
+      delete d.groupId;
+    }
+  });
+
+  renderDrawingList();
+  drawAll();
+  scheduleSave();
+};
+
+/* 그룹에 속한 모든 객체 선택 */
+function expandGroupSelection(id) {
+  const d = drawings.find(x => x.id === id);
+  if (!d) return [id];
+
+  if (!d.groupId) return [id];
+
+  return drawings
+    .filter(x => x.groupId === d.groupId)
+    .map(x => x.id);
+}
+
+/* 그룹 이동 시 다른 멤버도 동일한 시간/가격 차이만큼 이동 */
+const originalMoveDrawingMulti = moveDrawing;
+
+moveDrawing = function(d, original, dx, dy) {
+  originalMoveDrawingMulti(d, original, dx, dy);
+
+  if (!d.groupId) return;
+
+  const dt = d.a.time - original.a.time;
+  const dp = d.a.price - original.a.price;
+
+  drawings.forEach(member => {
+    if (
+      member.id === d.id ||
+      member.groupId !== d.groupId ||
+      member.locked
+    ) return;
+
+    if (!member._groupMoveOrigin) {
+      member._groupMoveOrigin = {
+        a: { ...member.a },
+        b: member.b ? { ...member.b } : null
+      };
+    }
+
+    const origin = member._groupMoveOrigin;
+
+    member.a = {
+      time: origin.a.time + dt,
+      price: origin.a.price + dp
+    };
+
+    if (origin.b) {
+      member.b = {
+        time: origin.b.time + dt,
+        price: origin.b.price + dp
+      };
+    }
+  });
+};
+
+/* 드래그가 끝나면 그룹 이동 기준값 초기화 */
+const originalFinishSelectionDragMulti = finishSelectionDrag;
+
+finishSelectionDrag = function(e) {
+  originalFinishSelectionDragMulti(e);
+
+  drawings.forEach(d => {
+    delete d._groupMoveOrigin;
+  });
+};
+
+/* 그룹 선택 표시 */
+const originalHitDrawingMulti = hitDrawing;
+
+hitDrawing = function(d, x, y) {
+  return originalHitDrawingMulti(d, x, y);
+};
+
+/* 다중 선택 체크박스가 포함된 목록 */
+const originalRenderDrawingListMulti = renderDrawingList;
+
+renderDrawingList = function() {
+  originalRenderDrawingListMulti();
+
+  const list = $('drawingList');
+
+  drawings.forEach((d, index) => {
+    const row = list.children[index];
+    if (!row) return;
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = selectedDrawingIds.has(d.id);
+    checkbox.title = '다중 선택';
+
+    checkbox.onchange = () => {
+      if (checkbox.checked) {
+        expandGroupSelection(d.id).forEach(id =>
+          selectedDrawingIds.add(id)
+        );
+      } else {
+        selectedDrawingIds.delete(d.id);
+      }
+
+      selectedDrawing = selectedDrawingIds.size
+        ? [...selectedDrawingIds][0]
+        : null;
+
+      renderDrawingList();
+      syncSelectedControls();
+      drawAll();
+    };
+
+    row.insertBefore(checkbox, row.firstChild);
+
+    if (d.groupId) {
+      const groupLabel = document.createElement('small');
+      groupLabel.textContent = '그룹';
+      groupLabel.style.color = '#60a5fa';
+      groupLabel.style.marginRight = '4px';
+      row.insertBefore(groupLabel, checkbox.nextSibling);
+    }
+
+    if (selectedDrawingIds.has(d.id)) {
+      row.style.background = '#293545';
+    }
+  });
+};
+
+/* 드로잉 캔버스에서 객체 클릭 시 그룹 전체 선택 */
+const originalChartPointerDownMulti = chartEl.onpointerdown;
+
+chartEl.addEventListener('click', () => {
+  if (currentTool !== 'none') return;
+  if (selectedDrawing !== null) {
+    const ids = expandGroupSelection(selectedDrawing);
+    selectedDrawingIds = new Set(ids);
+    renderDrawingList();
+    drawAll();
+  }
+});
+
+/* 다중 선택 상태를 기존 선택 함수에 반영 */
+const originalSetToolMulti = setTool;
+
+setTool = function(tool) {
+  originalSetToolMulti(tool);
+
+  if (tool !== 'none') {
+    selectedDrawingIds.clear();
+  }
+
+  renderDrawingList();
+};
+
+/* 기존 단일 선택 잠금 버튼을 다중 잠금으로 확장 */
+$('lockSelectedBtn').onclick = () => {
+  const targets = drawings.filter(d =>
+    selectedDrawingIds.has(d.id)
+  );
+
+  if (!targets.length) {
+    alert('잠금할 드로잉을 선택하세요.');
+    return;
+  }
+
+  if (allLocked) return;
+
+  const shouldLock = targets.some(d => !d.locked);
+
+  targets.forEach(d => {
+    d.locked = shouldLock;
+  });
+
+  dragState = null;
+  renderDrawingList();
+  syncSelectedControls();
+  drawAll();
+  scheduleSave();
+};
+
+/* 그룹 선택 시 그룹 구성원 모두 선택 상태로 표시 */
+function syncGroupSelection() {
+  const expanded = new Set();
+
+  selectedDrawingIds.forEach(id => {
+    expandGroupSelection(id).forEach(memberId =>
+      expanded.add(memberId)
+    );
+  });
+
+  selectedDrawingIds = expanded;
+}
+
+syncGroupSelection();
+
+/* =====================================================
+   Coin Chart Pro 추가 기능 3부
+   일괄 잠금 / 해제 / 삭제 / 드로잉 투명도 / 저장 보완
+===================================================== */
+
+/* 추가 작업 버튼 */
+const batchToolbar = document.createElement('span');
+
+batchToolbar.style.cssText =
+  'display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;padding:2px 5px;border-left:1px solid #465466;margin-left:4px';
+
+batchToolbar.innerHTML = `
+  <button id="batchLockBtn">선택 잠금</button>
+  <button id="batchUnlockBtn">선택 해제</button>
+  <button id="batchDeleteBtn">선택 일괄 삭제</button>
+`;
+
+$('drawingToolbar').appendChild(batchToolbar);
+
+/* 선택된 객체 가져오기 */
+function getSelectedDrawings() {
+  return drawings.filter(d => selectedDrawingIds.has(d.id));
+}
+
+/* 선택된 객체 일괄 잠금 */
+$('batchLockBtn').onclick = () => {
+  const targets = getSelectedDrawings();
+
+  if (!targets.length) {
+    alert('잠금할 드로잉을 선택하세요.');
+    return;
+  }
+
+  targets.forEach(d => {
+    d.locked = true;
+  });
+
+  dragState = null;
+  renderDrawingList();
+  syncSelectedControls();
+  drawAll();
+  scheduleSave();
+};
+
+/* 선택된 객체 일괄 잠금 해제 */
+$('batchUnlockBtn').onclick = () => {
+  const targets = getSelectedDrawings();
+
+  if (!targets.length) {
+    alert('잠금을 해제할 드로잉을 선택하세요.');
+    return;
+  }
+
+  targets.forEach(d => {
+    d.locked = false;
+  });
+
+  renderDrawingList();
+  syncSelectedControls();
+  drawAll();
+  scheduleSave();
+};
+
+/* 선택된 객체 일괄 삭제 */
+$('batchDeleteBtn').onclick = () => {
+  const targets = getSelectedDrawings();
+
+  if (!targets.length) {
+    alert('삭제할 드로잉을 선택하세요.');
+    return;
+  }
+
+  const deletable = targets.filter(d => !d.locked && !allLocked);
+
+  if (!deletable.length) {
+    alert('선택된 드로잉이 모두 잠겨 있습니다. 잠금을 먼저 해제하세요.');
+    return;
+  }
+
+  const lockedCount = targets.length - deletable.length;
+
+  let message = deletable.length + '개의 드로잉을 삭제할까요?';
+
+  if (lockedCount) {
+    message += '\n잠금된 ' + lockedCount + '개는 삭제되지 않습니다.';
+  }
+
+  if (!confirm(message)) return;
+
+  const deleteIds = new Set(deletable.map(d => d.id));
+
+  drawings = drawings.filter(d => !deleteIds.has(d.id));
+
+  selectedDrawingIds = new Set(
+    [...selectedDrawingIds].filter(id => !deleteIds.has(id))
+  );
+
+  selectedDrawing = selectedDrawingIds.size
+    ? [...selectedDrawingIds][0]
+    : null;
+
+  renderDrawingList();
+  syncSelectedControls();
+  refreshDrawingPriceLines();
+  drawAll();
+  scheduleSave();
+};
+
+/* 전체 드로잉 잠금 상태와 개별 잠금 상태 동기화 */
+const originalLockDrawingsBatch = $('lockDrawingsBtn').onclick;
+
+$('lockDrawingsBtn').onclick = () => {
+  allLocked = !allLocked;
+
+  $('lockDrawingsBtn').textContent =
+    allLocked ? '전체 잠금 해제' : '전체 잠금';
+
+  if (allLocked) {
+    dragState = null;
+  }
+
+  renderDrawingList();
+  syncSelectedControls();
+  drawAll();
+  scheduleSave();
+};
+
+/* =====================================================
+   드로잉 선 투명도 설정
+===================================================== */
+
+const drawingOpacityRow = document.createElement('span');
+
+drawingOpacityRow.style.cssText =
+  'display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;padding:2px 5px;border-left:1px solid #465466;margin-left:4px';
+
+drawingOpacityRow.innerHTML = `
+  <label class="small">
+    선 투명도
+    <input id="drawLineOpacity" type="range"
+      min="0" max="100" value="100">
+  </label>
+  <span id="drawLineOpacityValue" class="small">100%</span>
+`;
+
+$('drawingToolbar').appendChild(drawingOpacityRow);
+
+const drawLineOpacity = $('drawLineOpacity');
+
+drawLineOpacity.addEventListener('input', () => {
+  $('drawLineOpacityValue').textContent =
+    drawLineOpacity.value + '%';
+
+  const d = drawings.find(x => x.id === selectedDrawing);
+
+  if (!isEditableLine(d) || d.locked || allLocked) return;
+
+  d.opacity = Number(drawLineOpacity.value);
+
+  drawAll();
+  refreshDrawingPriceLines();
+  scheduleSave();
+});
+
+/* 선택한 선의 투명도 불러오기 */
+const previousSyncControlsBatch = syncSelectedControls;
+
+syncSelectedControls = function() {
+  previousSyncControlsBatch();
+
+  const d = drawings.find(x => x.id === selectedDrawing);
+  const enabled = isEditableLine(d) && !d.locked && !allLocked;
+
+  drawLineOpacity.disabled = !enabled;
+
+  if (isEditableLine(d)) {
+    const value = d.opacity == null ? 100 : d.opacity;
+
+    drawLineOpacity.value = value;
+    $('drawLineOpacityValue').textContent = value + '%';
+  }
+};
+
+/* =====================================================
+   그룹 이동 기준값 초기화 및 이동 보정
+===================================================== */
+
+/*
+  기존 2부의 그룹 이동 코드를 보완합니다.
+  새 드래그가 시작되면 이전 드래그의 좌표를 재사용하지 않습니다.
+*/
+
+const previousGroupMove = moveDrawing;
+let groupMoveReference = null;
+
+moveDrawing = function(d, original, dx, dy) {
+  if (groupMoveReference !== original) {
+    groupMoveReference = original;
+
+    drawings.forEach(member => {
+      delete member._groupMoveOrigin;
+    });
+  }
+
+  previousGroupMove(d, original, dx, dy);
+};
+
+/* =====================================================
+   선택 객체의 그룹 전체 선택 보완
+===================================================== */
+
+function selectWholeGroup(id) {
+  const d = drawings.find(x => x.id === id);
+
+  if (!d) return;
+
+  if (!d.groupId) {
+    selectedDrawingIds.add(id);
+    return;
+  }
+
+  drawings.forEach(member => {
+    if (member.groupId === d.groupId) {
+      selectedDrawingIds.add(member.id);
+    }
+  });
+}
+
+/* =====================================================
+   저장 데이터 검사 및 그룹 데이터 유지
+===================================================== */
+
+const previousSerializeFinal = serialize;
+
+serialize = function() {
+  const data = previousSerializeFinal();
+
+  data.drawings = drawings.map(d => {
+    const copy = { ...d };
+
+    delete copy._groupMoveOrigin;
+
+    return copy;
+  });
+
+  data.selectedDrawingIds = [...selectedDrawingIds];
+
+  return data;
+};
+
+/* =====================================================
+   설정 복원 시 다중 선택 및 그룹 복원
+===================================================== */
+
+const previousApplySettingsFinal = applySettings;
+
+applySettings = function(data) {
+  previousApplySettingsFinal(data);
+
+  selectedDrawingIds = new Set(
+    Array.isArray(data.selectedDrawingIds)
+      ? data.selectedDrawingIds.filter(id =>
+          drawings.some(d => d.id === id)
+        )
+      : []
+  );
+
+  syncGroupSelection();
+
+  selectedDrawing = selectedDrawingIds.size
+    ? [...selectedDrawingIds][0]
+    : null;
+
+  drawings.forEach(d => {
+    if (d.groupId && typeof d.groupId !== 'string') {
+      delete d.groupId;
+    }
+
+    if (d.opacity == null) {
+      d.opacity = 100;
+    }
+
+    delete d._groupMoveOrigin;
+  });
+
+  renderDrawingList();
+  syncSelectedControls();
+  drawAll();
+  refreshDrawingPriceLines();
+};
+
+/* =====================================================
+   드로잉 선 투명도 실제 표시 적용
+===================================================== */
+
+/*
+  기존 드로잉 렌더링 함수의 투명도를 적용합니다.
+  텍스트와 측정값은 기존 표시를 유지합니다.
+*/
+
+const previousDrawAllFinal = drawAll;
+
+drawAll = function() {
+  previousDrawAllFinal();
+
+  if (!ctx || drawHidden) return;
+
+  const rect = chartEl.getBoundingClientRect();
+  const w = rect.width;
+  const h = rect.height;
+
+  drawings.forEach(d => {
+    if (!isEditableLine(d)) return;
+
+    const a = pointFor(d);
+    const b = d.b ? pointForAnchor(d.b) : null;
+
+    if (a.x == null || a.y == null) return;
+
+    const opacity = d.opacity == null ? 100 : d.opacity;
+
+    ctx.save();
+
+    ctx.globalAlpha = Math.max(0, Math.min(100, opacity)) / 100;
+    ctx.strokeStyle = d.color || '#facc15';
+    ctx.lineWidth = safeLineWidth(d.width, 1);
+    ctx.lineCap = 'round';
+
+    if (d.type === 'vertical') {
+      ctx.beginPath();
+      ctx.moveTo(a.x, 0);
+      ctx.lineTo(a.x, h);
+      ctx.stroke();
+    }
+    else if (d.type === 'horizontal' || d.type === 'ray') {
+      ctx.beginPath();
+      ctx.moveTo(d.type === 'ray' ? a.x : 0, a.y);
+      ctx.lineTo(w, a.y);
+      ctx.stroke();
+    }
+    else if (b && b.x != null && b.y != null) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  });
+};
+
+/* =====================================================
+   수평선 가격축 투명도 반영
+===================================================== */
+
+const previousRefreshPriceLinesFinal = refreshDrawingPriceLines;
+
+refreshDrawingPriceLines = function() {
+  previousRefreshPriceLinesFinal();
+
+  /*
+    Lightweight Charts 가격축 선은 색상과 굵기를 적용합니다.
+    RGBA 색상으로 투명도를 반영합니다.
+  */
+
+  for (const [id, priceLine] of drawingPriceLines.entries()) {
+    const d = drawings.find(x => x.id === id);
+
+    if (!d) continue;
+
+    const opacity = d.opacity == null ? 100 : d.opacity;
+
+    try {
+      priceLine.applyOptions({
+        color: hexToRgba(d.color || '#facc15', opacity),
+        lineWidth: safeLineWidth(d.width, 1)
+      });
+    } catch (e) {}
+  }
+};
+
+/* =====================================================
+   선택된 객체의 기본 스타일 설정
+===================================================== */
+
+const previousLineStyleUpdateFinal = updateSelectedLineStyle;
+
+updateSelectedLineStyle = function() {
+  previousLineStyleUpdateFinal();
+
+  const d = drawings.find(x => x.id === selectedDrawing);
+
+  if (!isEditableLine(d) || d.locked || allLocked) return;
+
+  d.opacity = Number(drawLineOpacity.value);
+
+  refreshDrawingPriceLines();
+  drawAll();
+  scheduleSave();
+};
+
+/* =====================================================
+   최종 UI 및 저장 갱신
+===================================================== */
+
+renderDrawingList();
+syncSelectedControls();
+applyIndicatorOpacity();
+refreshDrawingPriceLines();
+drawAll();
+drawCloud();
+scheduleSave();
+
+/* 추가 기능 3부 완료 */
   
 restoreLocal();
 updateCloudOpacityLabels();
