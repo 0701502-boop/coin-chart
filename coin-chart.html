@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ko">
 <head>
@@ -5,293 +6,1293 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>코인 차트 - 현물 / 선물</title>
 <style>
-  :root {
-    --bg: #12161c;
-    --panel: #1a2029;
-    --line: #2a3340;
-    --text: #e6ebf2;
-    --muted: #8b96a5;
-    --up: #f0455a;
-    --down: #3b82f6;
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-  }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    padding: 12px 16px;
-    background: var(--panel);
-    border-bottom: 1px solid var(--line);
-  }
-  button, select {
-    font: inherit;
-    color: var(--text);
-    background: transparent;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 6px 12px;
-    cursor: pointer;
-  }
-  button:hover, select:hover { border-color: var(--muted); }
-  button:focus-visible, select:focus-visible { outline: 2px solid var(--down); outline-offset: 2px; }
-  select { background: var(--bg); }
-  .group { display: flex; }
-  .group button { border-radius: 0; margin-left: -1px; }
-  .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
-  .group button:last-child { border-radius: 0 6px 6px 0; }
-  .group button.on { background: var(--text); color: var(--bg); border-color: var(--text); position: relative; z-index: 1; }
-  .spacer { flex: 1; }
-  .info {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px 18px;
-    padding: 12px 16px 4px;
-  }
-  #price { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  #ohlc { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-  #status { font-size: 13px; color: var(--muted); margin-left: auto; }
-  #status.live::before { content: "● "; color: #2fbf71; }
-  #status.error { color: var(--up); }
-  #chart { flex: 1; min-height: 0; margin: 4px 0 0; }
-  @media (max-width: 600px) {
-    #price { font-size: 22px; }
-    #status { margin-left: 0; width: 100%; }
-  }
+:root {
+  --bg:#12161c;
+  --panel:#1a2029;
+  --line:#2a3340;
+  --text:#e6ebf2;
+  --muted:#8b96a5;
+  --up:#f0455a;
+  --down:#3b82f6;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+}
+header{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  padding:10px 12px;
+  background:var(--panel);
+  border-bottom:1px solid var(--line);
+}
+button,select,input{
+  font:inherit;
+  color:var(--text);
+}
+button,select{
+  background:transparent;
+  border:1px solid var(--line);
+  border-radius:6px;
+  padding:6px 10px;
+  cursor:pointer;
+}
+button:hover,select:hover{border-color:var(--muted)}
+select{background:var(--bg)}
+.group{display:flex}
+.group button{border-radius:0;margin-left:-1px}
+.group button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.group button:last-child{border-radius:0 6px 6px 0}
+.group button.on{
+  background:var(--text);
+  color:var(--bg);
+  border-color:var(--text);
+}
+.spacer{flex:1}
+.info{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:6px 18px;
+  padding:12px 16px 4px;
+}
+#price{
+  font-size:28px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+#ohlc{color:var(--muted);font-size:13px}
+#status{font-size:13px;color:var(--muted);margin-left:auto}
+#status.live:before{content:"● ";color:#2fbf71}
+#status.error{color:var(--up)}
+#chart{
+  flex:1;
+  min-height:0;
+  margin:4px 0 0;
+  position:relative;
+  overflow:hidden;
+}
+#cloudCanvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:2;
+}
+#indicatorBtn{border-color:#526174}
+#indicatorPanel{
+  display:none;
+  position:absolute;
+  z-index:10;
+  top:10px;
+  right:10px;
+  width:min(350px,calc(100% - 20px));
+  max-height:calc(100% - 20px);
+  overflow:auto;
+  padding:14px;
+  background:#1a2029;
+  border:1px solid #394555;
+  border-radius:10px;
+  box-shadow:0 12px 32px #0009;
+  font-size:13px;
+}
+#indicatorPanel.open{display:block}
+#indicatorPanel h3{margin:0 0 12px;font-size:16px}
+.indicator-section{
+  border-top:1px solid #303b49;
+  padding-top:10px;
+  margin-top:10px;
+}
+.indicator-section strong{display:block;margin-bottom:8px}
+.indicator-row{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin:8px 0;
+}
+.indicator-row label{flex:1}
+.indicator-row input[type=checkbox]{accent-color:#60a5fa}
+.indicator-row input[type=number]{
+  width:58px;
+  padding:4px;
+  background:#111820;
+  border:1px solid #394555;
+  border-radius:5px;
+}
+.indicator-row input[type=color]{
+  width:30px;
+  height:25px;
+  padding:0;
+  border:0;
+  background:none;
+}
+.indicator-row select{padding:4px;font-size:12px}
+#rsiReadout{color:#f59e0b;margin-top:8px}
+.panel-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:7px;
+  margin-top:14px;
+}
+@media(max-width:600px){
+  #price{font-size:22px}
+  #status{margin-left:0;width:100%}
+  header{gap:6px;padding:8px}
+  header button,header select{font-size:12px;padding:6px 8px}
+}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="group" id="marketGroup" role="group" aria-label="시장 선택">
+  <div class="group" id="marketGroup">
     <button data-market="spot" class="on">현물</button>
     <button data-market="futures">선물</button>
   </div>
+
   <select id="symbolSelect" aria-label="종목 선택"></select>
-  <div class="group" id="intervalGroup" role="group" aria-label="시간봉 선택"></div>
+
+  <div class="group" id="intervalGroup"></div>
+
   <span class="spacer"></span>
-  <button id="colorBtn" title="캔들 색상 방식 바꾸기"></button>
+
+  <button id="colorBtn"></button>
+  <button id="indicatorBtn">지표 설정</button>
 </header>
 
 <section class="info">
   <div id="price">-</div>
   <div id="ohlc"></div>
-  <div id="status">불러오는 중…</div>
+  <div id="status">불러오는 중...</div>
 </section>
 
-<main id="chart"></main>
+<main id="chart">
+  <canvas id="cloudCanvas"></canvas>
+
+  <div id="indicatorPanel">
+    <h3>차트 지표 설정</h3>
+
+    <div class="indicator-section">
+      <strong>일목균형표</strong>
+
+      <div class="indicator-row">
+        <input id="showTenkan" type="checkbox" checked>
+        <label for="showTenkan">전환선</label>
+        <input id="tenkanLen" type="number" min="1" value="9">
+      </div>
+
+      <div class="indicator-row">
+        <input id="showKijun" type="checkbox" checked>
+        <label for="showKijun">기준선</label>
+        <input id="kijunLen" type="number" min="1" value="26">
+      </div>
+
+      <div class="indicator-row">
+        <input id="showSpanA" type="checkbox" checked>
+        <label for="showSpanA">선행스팬 A</label>
+      </div>
+
+      <div class="indicator-row">
+        <input id="showSpanB" type="checkbox" checked>
+        <label for="showSpanB">선행스팬 B</label>
+        <input id="spanBLen" type="number" min="1" value="52">
+      </div>
+
+      <div class="indicator-row">
+        <input id="showCloud" type="checkbox" checked>
+        <label for="showCloud">구름대 채우기</label>
+        <input id="displace" type="number" min="1" value="26" title="선행 이동 봉 수">
+      </div>
+
+      <div class="indicator-row">
+        <input id="showChikou" type="checkbox" checked>
+        <label for="showChikou">후행스팬</label>
+      </div>
+    </div>
+
+    <div class="indicator-section">
+      <strong>Supertrend</strong>
+      <div class="indicator-row">
+        <input id="showSupertrend" type="checkbox" checked>
+        <label for="showSupertrend">표시</label>
+      </div>
+      <div class="indicator-row">
+        <label>ATR 기간</label>
+        <input id="atrLen" type="number" min="1" value="10">
+        <label>배수</label>
+        <input id="factor" type="number" min="0.1" step="0.1" value="3">
+      </div>
+    </div>
+
+    <div class="indicator-section">
+      <strong>이동평균선</strong>
+
+      <div class="indicator-row">
+        <input id="showMA20" type="checkbox" checked>
+        <label for="showMA20">MA20</label>
+        <input id="ma20Len" type="number" min="1" value="20">
+        <select id="ma20Type"><option>SMA</option><option>EMA</option></select>
+        <input id="ma20Color" type="color" value="#eab308">
+      </div>
+
+      <div class="indicator-row">
+        <input id="showMA50" type="checkbox" checked>
+        <label for="showMA50">MA50</label>
+        <input id="ma50Len" type="number" min="1" value="50">
+        <select id="ma50Type"><option>SMA</option><option>EMA</option></select>
+        <input id="ma50Color" type="color" value="#3b82f6">
+      </div>
+
+      <div class="indicator-row">
+        <input id="showMA100" type="checkbox" checked>
+        <label for="showMA100">MA100</label>
+        <input id="ma100Len" type="number" min="1" value="100">
+        <select id="ma100Type"><option>SMA</option><option>EMA</option></select>
+        <input id="ma100Color" type="color" value="#f97316">
+      </div>
+
+      <div class="indicator-row">
+        <input id="showMA200" type="checkbox" checked>
+        <label for="showMA200">MA200</label>
+        <input id="ma200Len" type="number" min="1" value="200">
+        <select id="ma200Type"><option>SMA</option><option>EMA</option></select>
+        <input id="ma200Color" type="color" value="#a855f7">
+      </div>
+    </div>
+
+    <div class="indicator-section">
+      <strong>RSI</strong>
+      <div class="indicator-row">
+        <input id="showRSI" type="checkbox">
+        <label for="showRSI">RSI 값 표시</label>
+        <input id="rsiLen" type="number" min="1" value="15">
+      </div>
+      <div id="rsiReadout">RSI: -</div>
+    </div>
+
+    <div class="panel-actions">
+      <button id="resetIndicators">기본값 복원</button>
+      <button id="closeIndicators">닫기</button>
+    </div>
+  </div>
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+
 <script>
-(function () {
-  // ---------- 설정 ----------
-  var SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'XRPUSDT', 'SOLUSDT', 'BNBUSDT', 'DOGEUSDT', 'ADAUSDT'];
-  var INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'];
-  var API = {
-    spot:    { rest: 'https://api.binance.com/api/v3/klines',  ws: 'wss://stream.binance.com:9443/ws/' },
-    futures: { rest: 'https://fapi.binance.com/fapi/v1/klines', ws: 'wss://fstream.binance.com/ws/' }
-  };
-  var COLORS = {
-    kr:     { up: '#f0455a', down: '#3b82f6', label: '색상: 상승 빨강 / 하락 파랑' },
-    global: { up: '#2fbf71', down: '#ef4444', label: '색상: 상승 초록 / 하락 빨강' }
-  };
+(function(){
 
-  // ---------- 상태 ----------
-  var state = { market: 'spot', symbol: 'BTCUSDT', interval: '15m', colorMode: 'kr' };
-  var rows = [];      // {time, open, high, low, close, volume}
-  var socket = null;
-  var token = 0;      // 종목/시간봉을 빠르게 바꿀 때 이전 요청을 무시하기 위한 번호
+'use strict';
 
-  // ---------- 화면 요소 ----------
-  var $ = function (id) { return document.getElementById(id); };
-  var priceEl = $('price'), ohlcEl = $('ohlc'), statusEl = $('status');
+// ======================================
+// 기본 설정
+// ======================================
 
-  // ---------- 차트 만들기 ----------
-  var chart = LightweightCharts.createChart($('chart'), {
-    layout: { background: { type: 'solid', color: '#12161c' }, textColor: '#8b96a5' },
-    grid: { vertLines: { color: '#1c232d' }, horzLines: { color: '#1c232d' } },
-    rightPriceScale: { borderColor: '#2a3340', scaleMargins: { top: 0.08, bottom: 0.25 } },
-    timeScale: { borderColor: '#2a3340', timeVisible: true, secondsVisible: false },
-    crosshair: { mode: 0 }
+var SYMBOLS = [
+  'BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT',
+  'BNBUSDT','DOGEUSDT','ADAUSDT'
+];
+
+var INTERVALS = [
+  '1m','5m','15m','1h','4h','1d','1w'
+];
+
+var API = {
+  spot:{
+    rest:'https://api.binance.com/api/v3/klines',
+    ws:'wss://stream.binance.com:9443/ws/'
+  },
+  futures:{
+    rest:'https://fapi.binance.com/fapi/v1/klines',
+    ws:'wss://fstream.binance.com/ws/'
+  }
+};
+
+var COLORS = {
+  kr:{
+    up:'#f0455a',
+    down:'#3b82f6',
+    label:'색상: 한국식'
+  },
+  global:{
+    up:'#2fbf71',
+    down:'#ef4444',
+    label:'색상: 글로벌'
+  }
+};
+
+var state = {
+  market:'spot',
+  symbol:'BTCUSDT',
+  interval:'15m',
+  colorMode:'kr'
+};
+
+var rows = [];
+var socket = null;
+var token = 0;
+
+var $ = function(id){
+  return document.getElementById(id);
+};
+
+// ======================================
+// 차트 생성
+// ======================================
+
+var chart = LightweightCharts.createChart($('chart'),{
+  layout:{
+    background:{type:'solid',color:'#12161c'},
+    textColor:'#8b96a5'
+  },
+  grid:{
+    vertLines:{color:'#1c232d'},
+    horzLines:{color:'#1c232d'}
+  },
+  rightPriceScale:{
+    borderColor:'#2a3340',
+    scaleMargins:{top:0.08,bottom:0.25}
+  },
+  timeScale:{
+    borderColor:'#2a3340',
+    timeVisible:true,
+    secondsVisible:false
+  },
+  crosshair:{mode:0}
+});
+
+var candleSeries = chart.addCandlestickSeries();
+
+var volumeSeries = chart.addHistogramSeries({
+  priceFormat:{type:'volume'},
+  priceScaleId:''
+});
+
+volumeSeries.priceScale().applyOptions({
+  scaleMargins:{top:0.8,bottom:0}
+});
+
+// ======================================
+// 지표 시리즈
+// ======================================
+
+function createLine(color,width){
+  return chart.addLineSeries({
+    color:color,
+    lineWidth:width || 1,
+    priceLineVisible:false,
+    lastValueVisible:false,
+    crosshairMarkerVisible:false
   });
-  var candleSeries = chart.addCandlestickSeries();
-  var volumeSeries = chart.addHistogramSeries({
-    priceFormat: { type: 'volume' },
-    priceScaleId: ''
+}
+
+var lines = {
+  tenkan:createLine('#2962FF'),
+  kijun:createLine('#F23645'),
+  spanA:createLine('#089981'),
+  spanB:createLine('#F23645'),
+  chikou:createLine('#AB47BC'),
+  supertrend:createLine('#22c55e',2),
+  ma20:createLine('#eab308',2),
+  ma50:createLine('#3b82f6',2),
+  ma100:createLine('#f97316',2),
+  ma200:createLine('#a855f7',2)
+};
+
+var cloudCanvas = $('cloudCanvas');
+var cloudCtx = cloudCanvas.getContext('2d');
+
+var cloudPoints = [];
+
+// ======================================
+// 시간 및 가격 도우미
+// ======================================
+
+function toLocalTime(ms){
+  return Math.floor(ms/1000) -
+    new Date().getTimezoneOffset()*60;
+}
+
+function intervalSeconds(){
+  return {
+    '1m':60,
+    '5m':300,
+    '15m':900,
+    '1h':3600,
+    '4h':14400,
+    '1d':86400,
+    '1w':604800
+  }[state.interval];
+}
+
+function fmtPrice(p){
+  var d = p >= 100 ? 2 : p >= 1 ? 4 : 6;
+
+  return p.toLocaleString('en-US',{
+    minimumFractionDigits:d,
+    maximumFractionDigits:d
   });
-  volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+}
 
-  new ResizeObserver(function () {
-    var el = $('chart');
-    chart.resize(el.clientWidth, el.clientHeight);
-  }).observe($('chart'));
+function setPrecision(p){
+  var d = p >= 100 ? 2 : p >= 1 ? 4 : 6;
 
-  // ---------- 도우미 ----------
-  function toLocalTime(ms) {
-    // 차트는 UTC로 그리기 때문에, 내 기기의 시간대(한국이면 +9시간)만큼 더해 줍니다.
-    return Math.floor(ms / 1000) - new Date().getTimezoneOffset() * 60;
-  }
-  function fmtPrice(p) {
-    var d = p >= 100 ? 2 : (p >= 1 ? 4 : 6);
-    return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-  }
-  function setPrecision(p) {
-    var d = p >= 100 ? 2 : (p >= 1 ? 4 : 6);
-    candleSeries.applyOptions({ priceFormat: { type: 'price', precision: d, minMove: Math.pow(10, -d) } });
-  }
-  function volColor(r) {
-    var c = COLORS[state.colorMode];
-    return (r.close >= r.open ? c.up : c.down) + '88';
-  }
-  function applyColors() {
-    var c = COLORS[state.colorMode];
-    candleSeries.applyOptions({
-      upColor: c.up, downColor: c.down,
-      borderUpColor: c.up, borderDownColor: c.down,
-      wickUpColor: c.up, wickDownColor: c.down
-    });
-    $('colorBtn').textContent = c.label;
-    if (rows.length) {
-      volumeSeries.setData(rows.map(function (r) { return { time: r.time, value: r.volume, color: volColor(r) }; }));
-      showLast();
+  candleSeries.applyOptions({
+    priceFormat:{
+      type:'price',
+      precision:d,
+      minMove:Math.pow(10,-d)
     }
-  }
-  function setStatus(text, cls) {
-    statusEl.textContent = text;
-    statusEl.className = cls || '';
-  }
-  function showCandle(r) {
-    var c = COLORS[state.colorMode];
-    priceEl.textContent = fmtPrice(r.close);
-    priceEl.style.color = r.close >= r.open ? c.up : c.down;
-    ohlcEl.textContent = '시 ' + fmtPrice(r.open) + '  고 ' + fmtPrice(r.high) +
-      '  저 ' + fmtPrice(r.low) + '  종 ' + fmtPrice(r.close) +
-      '  거래량 ' + Math.round(r.volume).toLocaleString('en-US');
-  }
-  function showLast() { if (rows.length) showCandle(rows[rows.length - 1]); }
+  });
+}
 
-  chart.subscribeCrosshairMove(function (param) {
-    if (!param.time) { showLast(); return; }
-    for (var i = rows.length - 1; i >= 0; i--) {
-      if (rows[i].time === param.time) { showCandle(rows[i]); return; }
-    }
+function volColor(r){
+  var c = COLORS[state.colorMode];
+  return (r.close >= r.open ? c.up : c.down)+'88';
+}
+
+function showCandle(r){
+  var c = COLORS[state.colorMode];
+
+  $('price').textContent = fmtPrice(r.close);
+  $('price').style.color =
+    r.close >= r.open ? c.up : c.down;
+
+  $('ohlc').textContent =
+    '시 '+fmtPrice(r.open)+
+    '  고 '+fmtPrice(r.high)+
+    '  저 '+fmtPrice(r.low)+
+    '  종 '+fmtPrice(r.close)+
+    '  거래량 '+Math.round(r.volume).toLocaleString('en-US');
+}
+
+function showLast(){
+  if(rows.length) showCandle(rows[rows.length-1]);
+}
+
+function setStatus(text,cls){
+  $('status').textContent = text;
+  $('status').className = cls || '';
+}
+
+// ======================================
+// 캔들 색상
+// ======================================
+
+function applyColors(){
+  var c = COLORS[state.colorMode];
+
+  candleSeries.applyOptions({
+    upColor:c.up,
+    downColor:c.down,
+    borderUpColor:c.up,
+    borderDownColor:c.down,
+    wickUpColor:c.up,
+    wickDownColor:c.down
   });
 
-  // ---------- 실시간 연결 ----------
-  function closeSocket() {
-    if (socket) { socket.onclose = null; socket.onmessage = null; socket.close(); socket = null; }
-  }
-  function openSocket(id) {
-    var url = API[state.market].ws + state.symbol.toLowerCase() + '@kline_' + state.interval;
-    var ws = new WebSocket(url);
-    socket = ws;
-    ws.onopen = function () { if (id === token) setStatus('실시간 연결됨', 'live'); };
-    ws.onmessage = function (ev) {
-      if (id !== token) return;
-      var k = JSON.parse(ev.data).k;
-      if (!k) return;
-      var r = {
-        time: toLocalTime(k.t), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v
+  $('colorBtn').textContent = c.label;
+
+  if(rows.length){
+    volumeSeries.setData(rows.map(function(r){
+      return {
+        time:r.time,
+        value:r.volume,
+        color:volColor(r)
       };
-      var last = rows[rows.length - 1];
-      if (last && last.time === r.time) rows[rows.length - 1] = r; else rows.push(r);
-      candleSeries.update({ time: r.time, open: r.open, high: r.high, low: r.low, close: r.close });
-      volumeSeries.update({ time: r.time, value: r.volume, color: volColor(r) });
-      showCandle(r);
-    };
-    ws.onclose = function () {
-      if (id !== token) return;
-      setStatus('연결이 끊겼어요. 다시 연결 중…', 'error');
-      setTimeout(function () { if (id === token) openSocket(id); }, 3000);
-    };
+    }));
+
+    showLast();
+  }
+}
+
+// ======================================
+// 일목균형표 계산
+// ======================================
+
+function midpoint(index,period){
+  if(index+1 < period) return null;
+
+  var high = -Infinity;
+  var low = Infinity;
+
+  for(var i=index-period+1;i<=index;i++){
+    high = Math.max(high,rows[i].high);
+    low = Math.min(low,rows[i].low);
   }
 
-  // ---------- 데이터 불러오기 ----------
-  async function load() {
-    var id = ++token;
-    closeSocket();
-    setStatus('불러오는 중…');
-    try {
-      var url = API[state.market].rest + '?symbol=' + state.symbol +
-                '&interval=' + state.interval + '&limit=500';
-      var res = await fetch(url);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      var data = await res.json();
-      if (id !== token) return;
-      rows = data.map(function (k) {
-        return { time: toLocalTime(k[0]), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] };
+  return (high+low)/2;
+}
+
+function calculateIchimoku(){
+  var n = rows.length;
+
+  var tenkan = [];
+  var kijun = [];
+  var spanA = [];
+  var spanB = [];
+  var chikou = [];
+
+  var displacement = Math.max(
+    1,Number($('displace').value)||26
+  );
+
+  for(var i=0;i<n;i++){
+    tenkan[i] = midpoint(
+      i,Math.max(1,Number($('tenkanLen').value)||9)
+    );
+
+    kijun[i] = midpoint(
+      i,Math.max(1,Number($('kijunLen').value)||26)
+    );
+
+    spanA[i] =
+      tenkan[i] !== null && kijun[i] !== null
+        ? (tenkan[i]+kijun[i])/2
+        : null;
+
+    spanB[i] = midpoint(
+      i,Math.max(1,Number($('spanBLen').value)||52)
+    );
+
+    chikou[i] = rows[i].close;
+  }
+
+  var sec = intervalSeconds();
+
+  var times = rows.map(function(r){
+    return r.time;
+  });
+
+  function makeData(values,shift){
+    var result = [];
+
+    for(var i=0;i<values.length;i++){
+      if(values[i] === null) continue;
+
+      result.push({
+        time:times[i]+sec*shift,
+        value:values[i]
       });
-      setPrecision(rows[rows.length - 1].close);
-      candleSeries.setData(rows.map(function (r) {
-        return { time: r.time, open: r.open, high: r.high, low: r.low, close: r.close };
-      }));
-      volumeSeries.setData(rows.map(function (r) {
-        return { time: r.time, value: r.volume, color: volColor(r) };
-      }));
-      chart.timeScale().fitContent();
-      showLast();
-      openSocket(id);
-    } catch (e) {
-      if (id !== token) return;
-      setStatus('데이터를 불러오지 못했어요. 인터넷 연결, 바이낸스 접속 가능 여부를 확인하고, 파일을 브라우저에서 직접 열었는지 확인해 주세요.', 'error');
+    }
+
+    return result;
+  }
+
+  lines.tenkan.setData(
+    $('showTenkan').checked ? makeData(tenkan,0) : []
+  );
+
+  lines.kijun.setData(
+    $('showKijun').checked ? makeData(kijun,0) : []
+  );
+
+  lines.spanA.setData(
+    $('showSpanA').checked
+      ? makeData(spanA,displacement) : []
+  );
+
+  lines.spanB.setData(
+    $('showSpanB').checked
+      ? makeData(spanB,displacement) : []
+  );
+
+  lines.chikou.setData(
+    $('showChikou').checked
+      ? makeData(chikou,-displacement) : []
+  );
+
+  cloudPoints = [];
+
+  for(var j=0;j<n;j++){
+    if(spanA[j] === null || spanB[j] === null) continue;
+
+    cloudPoints.push({
+      time:times[j]+sec*displacement,
+      a:spanA[j],
+      b:spanB[j]
+    });
+  }
+
+  drawCloud();
+}
+
+// ======================================
+// 일목균형표 구름대
+// ======================================
+
+function drawCloud(){
+  var width = $('chart').clientWidth;
+  var height = $('chart').clientHeight;
+  var dpr = window.devicePixelRatio || 1;
+
+  cloudCanvas.width = Math.round(width*dpr);
+  cloudCanvas.height = Math.round(height*dpr);
+
+  cloudCtx.setTransform(dpr,0,0,dpr,0,0);
+  cloudCtx.clearRect(0,0,width,height);
+
+  if(!$('showCloud').checked) return;
+
+  var scale = chart.timeScale();
+
+  for(var i=1;i<cloudPoints.length;i++){
+    var p0 = cloudPoints[i-1];
+    var p1 = cloudPoints[i];
+
+    var x0 = scale.timeToCoordinate(p0.time);
+    var x1 = scale.timeToCoordinate(p1.time);
+
+    var ya0 = candleSeries.priceToCoordinate(p0.a);
+    var ya1 = candleSeries.priceToCoordinate(p1.a);
+
+    var yb0 = candleSeries.priceToCoordinate(p0.b);
+    var yb1 = candleSeries.priceToCoordinate(p1.b);
+
+    if([
+      x0,x1,ya0,ya1,yb0,yb1
+    ].some(function(v){
+      return v === null || !Number.isFinite(v);
+    })) continue;
+
+    cloudCtx.beginPath();
+
+    cloudCtx.moveTo(x0,ya0);
+    cloudCtx.lineTo(x1,ya1);
+    cloudCtx.lineTo(x1,yb1);
+    cloudCtx.lineTo(x0,yb0);
+    cloudCtx.closePath();
+
+    cloudCtx.fillStyle =
+      (p0.a >= p0.b && p1.a >= p1.b)
+        ? 'rgba(8,153,129,0.18)'
+        : 'rgba(242,54,69,0.18)';
+
+    cloudCtx.fill();
+  }
+}
+
+// ======================================
+// 이동평균선
+// ======================================
+
+function movingAverage(values,period,type){
+  var result = [];
+  var sum = 0;
+  var ema = null;
+  var alpha = 2/(period+1);
+
+  for(var i=0;i<values.length;i++){
+    if(type === 'EMA'){
+      ema = ema === null
+        ? values[i]
+        : values[i]*alpha+ema*(1-alpha);
+
+      result.push(i >= period-1 ? ema : null);
+    }else{
+      sum += values[i];
+
+      if(i >= period) sum -= values[i-period];
+
+      result.push(
+        i >= period-1 ? sum/period : null
+      );
     }
   }
 
-  // ---------- 버튼 만들기 ----------
-  SYMBOLS.forEach(function (s) {
-    var o = document.createElement('option');
-    o.value = s;
-    o.textContent = s.replace('USDT', ' / USDT');
-    $('symbolSelect').appendChild(o);
-  });
-  $('symbolSelect').value = state.symbol;
-  $('symbolSelect').addEventListener('change', function (e) { state.symbol = e.target.value; load(); });
+  return result;
+}
 
-  INTERVALS.forEach(function (iv) {
-    var b = document.createElement('button');
-    b.textContent = iv;
-    b.dataset.interval = iv;
-    if (iv === state.interval) b.className = 'on';
-    $('intervalGroup').appendChild(b);
-  });
-  $('intervalGroup').addEventListener('click', function (e) {
-    var b = e.target.closest('button');
-    if (!b) return;
-    state.interval = b.dataset.interval;
-    Array.prototype.forEach.call($('intervalGroup').children, function (x) {
-      x.className = x === b ? 'on' : '';
+function valuesToSeries(values){
+  var result = [];
+
+  for(var i=0;i<values.length;i++){
+    if(values[i] === null || !Number.isFinite(values[i])) continue;
+
+    result.push({
+      time:rows[i].time,
+      value:values[i]
     });
-    load();
-  });
+  }
 
-  $('marketGroup').addEventListener('click', function (e) {
-    var b = e.target.closest('button');
-    if (!b) return;
-    state.market = b.dataset.market;
-    Array.prototype.forEach.call($('marketGroup').children, function (x) {
-      x.className = x === b ? 'on' : '';
+  return result;
+}
+
+function calculateMA(){
+  ['20','50','100','200'].forEach(function(n){
+    var period = Math.max(
+      1,Number($('ma'+n+'Len').value)||Number(n)
+    );
+
+    var type = $('ma'+n+'Type').value;
+
+    var values = movingAverage(
+      rows.map(function(r){return r.close;}),
+      period,
+      type
+    );
+
+    lines['ma'+n].applyOptions({
+      color:$('ma'+n+'Color').value
     });
-    load();
-  });
 
-  $('colorBtn').addEventListener('click', function () {
-    state.colorMode = state.colorMode === 'kr' ? 'global' : 'kr';
-    applyColors();
+    lines['ma'+n].setData(
+      $('showMA'+n).checked
+        ? valuesToSeries(values)
+        : []
+    );
   });
+}
 
-  // ---------- 시작 ----------
-  applyColors();
+// ======================================
+// ATR / Supertrend
+// ======================================
+
+function calculateSupertrend(){
+  var n = rows.length;
+
+  var length = Math.max(
+    1,Number($('atrLen').value)||10
+  );
+
+  var factor = Math.max(
+    0.1,Number($('factor').value)||3
+  );
+
+  var tr = [];
+  var atr = [];
+  var upper = [];
+  var lower = [];
+  var direction = [];
+  var result = [];
+
+  for(var i=0;i<n;i++){
+    var previousClose = i ? rows[i-1].close : rows[i].close;
+
+    tr[i] = Math.max(
+      rows[i].high-rows[i].low,
+      Math.abs(rows[i].high-previousClose),
+      Math.abs(rows[i].low-previousClose)
+    );
+
+    if(i === length-1){
+      var total = 0;
+
+      for(var j=0;j<length;j++) total += tr[j];
+
+      atr[i] = total/length;
+    }else if(i >= length){
+      atr[i] =
+        (atr[i-1]*(length-1)+tr[i])/length;
+    }
+
+    if(atr[i] === undefined){
+      result[i] = null;
+      direction[i] = 1;
+      continue;
+    }
+
+    var mid = (rows[i].high+rows[i].low)/2;
+
+    var basicUpper = mid+factor*atr[i];
+    var basicLower = mid-factor*atr[i];
+
+    if(i === length-1){
+      upper[i] = basicUpper;
+      lower[i] = basicLower;
+      direction[i] = 1;
+    }else{
+      upper[i] =
+        basicUpper < upper[i-1] ||
+        rows[i-1].close > upper[i-1]
+          ? basicUpper : upper[i-1];
+
+      lower[i] =
+        basicLower > lower[i-1] ||
+        rows[i-1].close < lower[i-1]
+          ? basicLower : lower[i-1];
+
+      direction[i] =
+        direction[i-1] === 1
+          ? (rows[i].close > upper[i] ? -1 : 1)
+          : (rows[i].close < lower[i] ? 1 : -1);
+    }
+
+    result[i] = direction[i] === -1
+      ? lower[i]
+      : upper[i];
+  }
+
+  var data = [];
+
+  for(var k=0;k<n;k++){
+    if(result[k] === null) continue;
+
+    data.push({
+      time:rows[k].time,
+      value:result[k],
+      color:direction[k] === -1
+        ? '#22c55e'
+        : '#ef4444'
+    });
+  }
+
+  lines.supertrend.setData(
+    $('showSupertrend').checked ? data : []
+  );
+}
+
+// ======================================
+// RSI
+// ======================================
+
+function calculateRSI(){
+  var period = Math.max(
+    1,Number($('rsiLen').value)||15
+  );
+
+  if(rows.length <= period){
+    $('rsiReadout').textContent = 'RSI: -';
+    return;
+  }
+
+  var gain = 0;
+  var loss = 0;
+
+  for(var i=1;i<=period;i++){
+    var change = rows[i].close-rows[i-1].close;
+
+    gain += Math.max(change,0);
+    loss += Math.max(-change,0);
+  }
+
+  var avgGain = gain/period;
+  var avgLoss = loss/period;
+
+  for(var j=period+1;j<rows.length;j++){
+    var diff = rows[j].close-rows[j-1].close;
+
+    avgGain =
+      (avgGain*(period-1)+Math.max(diff,0))/period;
+
+    avgLoss =
+      (avgLoss*(period-1)+Math.max(-diff,0))/period;
+  }
+
+  var rsi = avgLoss === 0
+    ? 100
+    : 100-100/(1+avgGain/avgLoss);
+
+  $('rsiReadout').textContent =
+    'RSI('+period+'): '+rsi.toFixed(2);
+
+  $('rsiReadout').style.display =
+    $('showRSI').checked ? 'block' : 'none';
+}
+
+// ======================================
+// 전체 지표 갱신
+// ======================================
+
+function updateIndicators(){
+  if(!rows.length) return;
+
+  calculateIchimoku();
+  calculateMA();
+  calculateSupertrend();
+  calculateRSI();
+}
+
+// ======================================
+// 차트 크기 변경
+// ======================================
+
+var resizeObserver = new ResizeObserver(function(){
+  var el = $('chart');
+
+  chart.resize(el.clientWidth,el.clientHeight);
+  drawCloud();
+});
+
+resizeObserver.observe($('chart'));
+
+chart.timeScale().subscribeVisibleTimeRangeChange(function(){
+  drawCloud();
+});
+
+chart.timeScale().subscribeVisibleLogicalRangeChange(function(){
+  drawCloud();
+});
+
+// ======================================
+// 마우스 십자선
+// ======================================
+
+chart.subscribeCrosshairMove(function(param){
+  if(!param.time){
+    showLast();
+    return;
+  }
+
+  for(var i=rows.length-1;i>=0;i--){
+    if(rows[i].time === param.time){
+      showCandle(rows[i]);
+      return;
+    }
+  }
+});
+
+// ======================================
+// WebSocket
+// ======================================
+
+function closeSocket(){
+  if(socket){
+    socket.onclose = null;
+    socket.onmessage = null;
+    socket.close();
+    socket = null;
+  }
+}
+
+function openSocket(id){
+  var url =
+    API[state.market].ws+
+    state.symbol.toLowerCase()+
+    '@kline_'+state.interval;
+
+  var ws = new WebSocket(url);
+  socket = ws;
+
+  ws.onopen = function(){
+    if(id === token) setStatus('실시간 연결됨','live');
+  };
+
+  ws.onmessage = function(ev){
+    if(id !== token) return;
+
+    var k = JSON.parse(ev.data).k;
+    if(!k) return;
+
+    var r = {
+      time:toLocalTime(k.t),
+      open:+k.o,
+      high:+k.h,
+      low:+k.l,
+      close:+k.c,
+      volume:+k.v
+    };
+
+    var last = rows[rows.length-1];
+
+    if(last && last.time === r.time){
+      rows[rows.length-1] = r;
+    }else{
+      rows.push(r);
+
+      if(rows.length > 500){
+        rows.shift();
+      }
+    }
+
+    candleSeries.update({
+      time:r.time,
+      open:r.open,
+      high:r.high,
+      low:r.low,
+      close:r.close
+    });
+
+    volumeSeries.update({
+      time:r.time,
+      value:r.volume,
+      color:volColor(r)
+    });
+
+    showCandle(r);
+    updateIndicators();
+  };
+
+  ws.onerror = function(){
+    if(id === token){
+      setStatus('실시간 연결 오류','error');
+    }
+  };
+
+  ws.onclose = function(){
+    if(id !== token) return;
+
+    setStatus('연결이 끊겼어요. 재연결 중...','error');
+
+    setTimeout(function(){
+      if(id === token) openSocket(id);
+    },3000);
+  };
+}
+
+// ======================================
+// 데이터 불러오기
+// ======================================
+
+async function load(){
+  var id = ++token;
+
+  closeSocket();
+  setStatus('불러오는 중...');
+
+  try{
+    var url =
+      API[state.market].rest+
+      '?symbol='+state.symbol+
+      '&interval='+state.interval+
+      '&limit=500';
+
+    var response = await fetch(url);
+
+    if(!response.ok){
+      throw new Error('HTTP '+response.status);
+    }
+
+    var data = await response.json();
+
+    if(id !== token) return;
+
+    rows = data.map(function(k){
+      return {
+        time:toLocalTime(k[0]),
+        open:+k[1],
+        high:+k[2],
+        low:+k[3],
+        close:+k[4],
+        volume:+k[5]
+      };
+    });
+
+    if(!rows.length) throw new Error('No data');
+
+    setPrecision(rows[rows.length-1].close);
+
+    candleSeries.setData(rows.map(function(r){
+      return {
+        time:r.time,
+        open:r.open,
+        high:r.high,
+        low:r.low,
+        close:r.close
+      };
+    }));
+
+    volumeSeries.setData(rows.map(function(r){
+      return {
+        time:r.time,
+        value:r.volume,
+        color:volColor(r)
+      };
+    }));
+
+    updateIndicators();
+
+    chart.timeScale().fitContent();
+
+    showLast();
+    drawCloud();
+
+    openSocket(id);
+
+  }catch(e){
+    if(id !== token) return;
+
+    console.error(e);
+
+    setStatus(
+      '데이터를 불러오지 못했어요. Binance 접속을 확인해 주세요.',
+      'error'
+    );
+  }
+}
+
+// ======================================
+// 종목 선택
+// ======================================
+
+SYMBOLS.forEach(function(symbol){
+  var option = document.createElement('option');
+
+  option.value = symbol;
+  option.textContent = symbol.replace('USDT',' / USDT');
+
+  $('symbolSelect').appendChild(option);
+});
+
+$('symbolSelect').value = state.symbol;
+
+$('symbolSelect').addEventListener('change',function(e){
+  state.symbol = e.target.value;
   load();
+});
+
+// ======================================
+// 시간봉 버튼
+// ======================================
+
+INTERVALS.forEach(function(interval){
+  var button = document.createElement('button');
+
+  button.textContent = interval;
+  button.dataset.interval = interval;
+
+  if(interval === state.interval){
+    button.className = 'on';
+  }
+
+  $('intervalGroup').appendChild(button);
+});
+
+$('intervalGroup').addEventListener('click',function(e){
+  var button = e.target.closest('button');
+
+  if(!button) return;
+
+  state.interval = button.dataset.interval;
+
+  Array.prototype.forEach.call(
+    $('intervalGroup').children,
+    function(el){
+      el.className = el === button ? 'on' : '';
+    }
+  );
+
+  load();
+});
+
+// ======================================
+// 현물 / 선물
+// ======================================
+
+$('marketGroup').addEventListener('click',function(e){
+  var button = e.target.closest('button');
+
+  if(!button) return;
+
+  state.market = button.dataset.market;
+
+  Array.prototype.forEach.call(
+    $('marketGroup').children,
+    function(el){
+      el.className = el === button ? 'on' : '';
+    }
+  );
+
+  load();
+});
+
+// ======================================
+// 캔들 색상 전환
+// ======================================
+
+$('colorBtn').addEventListener('click',function(){
+  state.colorMode =
+    state.colorMode === 'kr' ? 'global' : 'kr';
+
+  applyColors();
+});
+
+// ======================================
+// 지표 설정 패널
+// ======================================
+
+$('indicatorBtn').addEventListener('click',function(){
+  $('indicatorPanel').classList.toggle('open');
+});
+
+$('closeIndicators').addEventListener('click',function(){
+  $('indicatorPanel').classList.remove('open');
+});
+
+// 모든 설정 입력 변경 시 즉시 갱신
+Array.prototype.forEach.call(
+  $('indicatorPanel').querySelectorAll('input,select'),
+  function(el){
+    el.addEventListener('change',function(){
+      updateIndicators();
+    });
+  }
+);
+
+// ======================================
+// 기본 설정 복원
+// ======================================
+
+$('resetIndicators').addEventListener('click',function(){
+
+  var defaults = {
+    tenkanLen:9,
+    kijunLen:26,
+    spanBLen:52,
+    displace:26,
+    atrLen:10,
+    factor:3,
+    rsiLen:15,
+    ma20Len:20,
+    ma50Len:50,
+    ma100Len:100,
+    ma200Len:200,
+    ma20Color:'#eab308',
+    ma50Color:'#3b82f6',
+    ma100Color:'#f97316',
+    ma200Color:'#a855f7'
+  };
+
+  Object.keys(defaults).forEach(function(key){
+    $(key).value = defaults[key];
+  });
+
+  [
+    'showTenkan',
+    'showKijun',
+    'showSpanA',
+    'showSpanB',
+    'showCloud',
+    'showChikou',
+    'showSupertrend',
+    'showMA20',
+    'showMA50',
+    'showMA100',
+    'showMA200'
+  ].forEach(function(key){
+    $(key).checked = true;
+  });
+
+  $('showRSI').checked = false;
+
+  [
+    'ma20Type',
+    'ma50Type',
+    'ma100Type',
+    'ma200Type'
+  ].forEach(function(key){
+    $(key).value = 'SMA';
+  });
+
+  updateIndicators();
+});
+
+// ======================================
+// 시작
+// ======================================
+
+applyColors();
+load();
+
 })();
 </script>
 </body>
