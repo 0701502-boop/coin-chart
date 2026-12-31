@@ -26,6 +26,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #status.error{color:var(--red)}
 #workspace{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 #chart{position:relative;flex:1;min-height:180px}
+#cloudCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 #paneChart{height:180px;min-height:100px;border-top:1px solid var(--line);flex-shrink:0}
 #drawCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 #drawCanvas.enabled{pointer-events:auto;cursor:crosshair}
@@ -102,6 +103,7 @@ header button,header select{font-size:11px;padding:6px}
 
 <main id="workspace">
   <div id="chart">
+    <canvas id="cloudCanvas"></canvas>
     <canvas id="drawCanvas"></canvas>
   </div>
   <div id="paneChart"></div>
@@ -141,6 +143,21 @@ header button,header select{font-size:11px;padding:6px}
         <span class="small">색상</span><input id="chikouColor" type="color" value="#ab47bc">
       </div>
       <div class="row"><input id="showCloud" type="checkbox" checked><label>구름대 경계선 표시 (선행스팬 A/B)</label></div>
+
+      <div class="row">
+        <span>상승 구름 색상</span>
+        <input id="cloudUpColor" type="color" value="#089981">
+        <span class="small">투명도</span>
+        <input id="cloudUpOpacity" type="range" min="0" max="80" value="22">
+        <span id="cloudUpOpacityValue" class="small">22%</span>
+      </div>
+      <div class="row">
+        <span>하락 구름 색상</span>
+        <input id="cloudDownColor" type="color" value="#f23645">
+        <span class="small">투명도</span>
+        <input id="cloudDownOpacity" type="range" min="0" max="80" value="22">
+        <span id="cloudDownOpacityValue" class="small">22%</span>
+      </div>
     </div>
 
     <div class="section">
@@ -249,6 +266,7 @@ let drawings=[],selectedDrawing=null,currentTool='none',drawStart=null,previewPo
 let rsiValues=[];let syncingRange=false;
 let saveTimer=null;
 let drawingPriceLines=new Map();
+let cloudA=[],cloudB=[];
 
 SYMBOLS.forEach(s=>{let o=document.createElement('option');o.value=s;o.textContent=s;$('symbolSelect').appendChild(o)});
 INTERVALS.forEach(s=>{let o=document.createElement('option');o.value=s;o.textContent=s;$('intervalSelect').appendChild(o)});
@@ -289,6 +307,11 @@ const L={
   crosshairMarkerVisible:false
  })
 };
+
+/* 캔버스 초기화: 구름대와 드로잉 레이어 */
+const canvas=$('drawCanvas'),ctx=canvas.getContext('2d');
+const cloudCanvas=$('cloudCanvas'),cloudCtx=cloudCanvas.getContext('2d');
+const chartEl=$('chart');
 
 let maLines=[];
 const maDefaults=[
@@ -431,6 +454,10 @@ function showPrice(r){
  $('ohlc').textContent='시 '+priceFormat(r.open)+' 고 '+priceFormat(r.high)+' 저 '+priceFormat(r.low)+' 종 '+priceFormat(r.close);
 }
 
+/* =========================
+   일목균형표 구름대 계산 및 그리기
+========================= */
+
 function calculateIchimoku(){
  let n=rows.length,ten=[],kij=[],a=[],b=[],ch=[];
  let tl=+$('tenkanLen').value||9;
@@ -457,12 +484,145 @@ function calculateIchimoku(){
  let master=$('showIchimoku').checked;
  let cloud=$('showCloud').checked;
 
+ cloudA=shift(a,dis);
+ cloudB=shift(b,dis);
+
  L.tenkan.setData(master&&$('showTenkan').checked?shift(ten,0):[]);
  L.kijun.setData(master&&$('showKijun').checked?shift(kij,0):[]);
- L.spanA.setData(master&&cloud&&$('showSpanA').checked?shift(a,dis):[]);
- L.spanB.setData(master&&cloud&&$('showSpanB').checked?shift(b,dis):[]);
+ L.spanA.setData(master&&cloud&&$('showSpanA').checked?cloudA:[]);
+ L.spanB.setData(master&&cloud&&$('showSpanB').checked?cloudB:[]);
  L.chikou.setData(master&&$('showChikou').checked?shift(ch,-dis):[]);
+
+ drawCloud();
 }
+
+function drawCloud(){
+ if(!cloudCtx||!chartEl)return;
+
+ const rect=chartEl.getBoundingClientRect();
+ const w=rect.width;
+ const h=rect.height;
+
+ cloudCtx.clearRect(0,0,w,h);
+
+ if(
+  !rows.length||
+  !$('showIchimoku').checked||
+  !$('showCloud').checked||
+  !$('showSpanA').checked||
+  !$('showSpanB').checked||
+  !cloudA.length||
+  !cloudB.length
+ )return;
+
+ const upColor=$('cloudUpColor').value;
+ const downColor=$('cloudDownColor').value;
+ const upAlpha=(+$('cloudUpOpacity').value)/100;
+ const downAlpha=(+$('cloudDownOpacity').value)/100;
+
+ if(upAlpha<=0&&downAlpha<=0)return;
+
+ const bMap=new Map(cloudB.map(p=>[p.time,p.value]));
+ const points=cloudA
+  .filter(p=>bMap.has(p.time))
+  .map(p=>({time:p.time,a:p.value,b:bMap.get(p.time)}));
+
+ if(points.length<2)return;
+
+ function fillPolygon(coords,color,alpha){
+  if(alpha<=0)return;
+
+  cloudCtx.beginPath();
+  cloudCtx.moveTo(coords[0][0],coords[0][1]);
+
+  for(let i=1;i<coords.length;i++){
+   cloudCtx.lineTo(coords[i][0],coords[i][1]);
+  }
+
+  cloudCtx.closePath();
+  cloudCtx.fillStyle=color;
+  cloudCtx.globalAlpha=alpha;
+  cloudCtx.fill();
+  cloudCtx.globalAlpha=1;
+ }
+
+ for(let i=1;i<points.length;i++){
+  const p1=points[i-1];
+  const p2=points[i];
+
+  const x1=chart.timeScale().timeToCoordinate(p1.time);
+  const x2=chart.timeScale().timeToCoordinate(p2.time);
+
+  const ya1=candles.priceToCoordinate(p1.a);
+  const yb1=candles.priceToCoordinate(p1.b);
+  const ya2=candles.priceToCoordinate(p2.a);
+  const yb2=candles.priceToCoordinate(p2.b);
+
+  if(
+   x1==null||x2==null||
+   ya1==null||yb1==null||
+   ya2==null||yb2==null
+  )continue;
+
+  const d1=p1.a-p1.b;
+  const d2=p2.a-p2.b;
+
+  const color1=d1>=0?upColor:downColor;
+  const alpha1=d1>=0?upAlpha:downAlpha;
+
+  if(d1*d2<0){
+   const t=d1/(d1-d2);
+   const crossX=x1+(x2-x1)*t;
+   const crossY=ya1+(ya2-ya1)*t;
+
+   fillPolygon([
+    [x1,ya1],
+    [crossX,crossY],
+    [x1,yb1]
+   ],color1,alpha1);
+
+   const color2=d2>=0?upColor:downColor;
+   const alpha2=d2>=0?upAlpha:downAlpha;
+
+   fillPolygon([
+    [crossX,crossY],
+    [x2,ya2],
+    [x2,yb2]
+   ],color2,alpha2);
+  }else{
+   const color=d1>=0?upColor:downColor;
+   const alpha=d1>=0?upAlpha:downAlpha;
+
+   fillPolygon([
+    [x1,ya1],
+    [x2,ya2],
+    [x2,yb2],
+    [x1,yb1]
+   ],color,alpha);
+  }
+ }
+}
+
+/* 구름대 투명도 숫자 표시 및 즉시 반영 */
+function updateCloudOpacityLabels(){
+ $('cloudUpOpacityValue').textContent=$('cloudUpOpacity').value+'%';
+ $('cloudDownOpacityValue').textContent=$('cloudDownOpacity').value+'%';
+}
+
+['cloudUpOpacity','cloudDownOpacity'].forEach(id=>{
+ $(id).addEventListener('input',()=>{
+  updateCloudOpacityLabels();
+  drawCloud();
+  scheduleSave();
+ });
+});
+
+['cloudUpColor','cloudDownColor'].forEach(id=>{
+ $(id).addEventListener('input',()=>{
+  drawCloud();
+  scheduleSave();
+ });
+});
 
 function calculateMA(){
  let close=rows.map(r=>r.close);
@@ -654,6 +814,7 @@ async function load(){
   moreHistory=data.length===1000;openSocket(id);
   refreshDrawingPriceLines();
   drawAll();
+  drawCloud();
  }catch(e){if(id===requestId){console.error(e);setStatus('차트 데이터 로딩 실패','error')}}
 }
 
@@ -675,11 +836,12 @@ async function loadOlder(){
   if(prev)chart.timeScale().setVisibleLogicalRange({from:prev.from+older.length,to:prev.to+older.length});
   moreHistory=data.length===1000;olderBusy=false;
   drawAll();
+  drawCloud();
  }catch(e){olderBusy=false;console.warn(e)}
 }
 
 chart.timeScale().subscribeVisibleLogicalRangeChange(range=>{
- loadOlder();drawAll();
+ loadOlder();drawAll();drawCloud();
  if(syncingRange)return;
  syncingRange=true;
  try{if(range)pane.timeScale().setVisibleLogicalRange(range)}catch(e){}
@@ -691,7 +853,10 @@ pane.timeScale().subscribeVisibleLogicalRangeChange(range=>{
  try{if(range)chart.timeScale().setVisibleLogicalRange(range)}catch(e){}
  syncingRange=false;
 });
-chart.timeScale().subscribeVisibleTimeRangeChange(()=>drawAll());
+chart.timeScale().subscribeVisibleTimeRangeChange(()=>{
+ drawAll();
+ drawCloud();
+});
 chart.subscribeCrosshairMove(p=>{
  if(!p.time){if(rows.length)showPrice(rows[rows.length-1]);return}
  let i=rows.findIndex(x=>x.time===p.time),r=i>=0?rows[i]:null;
@@ -714,18 +879,30 @@ $('marketGroup').onclick=e=>{
 $('indicatorBtn').onclick=()=>$('indicatorPanel').classList.toggle('open');
 $('closePanel').onclick=()=>$('indicatorPanel').classList.remove('open');
 $('indicatorPanel').addEventListener('change',()=>{
- updateIndicators();scheduleSave();
+ updateIndicators();
+ drawCloud();
+ scheduleSave();
 });
 $('resetBtn').onclick=()=>location.reload();
 
-const canvas=$('drawCanvas'),ctx=canvas.getContext('2d');
-const chartEl=$('chart');
-
+/* 드로잉 캔버스와 구름대 캔버스 크기 조절 */
 function resizeCanvas(){
- let r=chartEl.getBoundingClientRect(),dpr=devicePixelRatio||1;
- canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
- canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';
- ctx.setTransform(dpr,0,0,dpr,0,0);drawAll();
+ let r=chartEl.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+
+ canvas.width=Math.round(r.width*dpr);
+ canvas.height=Math.round(r.height*dpr);
+ canvas.style.width=r.width+'px';
+ canvas.style.height=r.height+'px';
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+
+ cloudCanvas.width=Math.round(r.width*dpr);
+ cloudCanvas.height=Math.round(r.height*dpr);
+ cloudCanvas.style.width=r.width+'px';
+ cloudCanvas.style.height=r.height+'px';
+ cloudCtx.setTransform(dpr,0,0,dpr,0,0);
+
+ drawCloud();
+ drawAll();
 }
 new ResizeObserver(resizeCanvas).observe(chartEl);
 
@@ -1358,12 +1535,14 @@ function applySettings(data){
  $('hideDrawingsBtn').textContent=drawHidden?'전체 표시':'전체 숨김';
  $('lockDrawingsBtn').textContent=allLocked?'전체 잠금 해제':'전체 잠금';
 
+ updateCloudOpacityLabels();
  setPaneHeight();
  renderDrawingList();
  syncSelectedControls();
  updateIndicators();
  refreshDrawingPriceLines();
  drawAll();
+ drawCloud();
 }
 
 function scheduleSave(){
@@ -1426,6 +1605,7 @@ $('loadCloud').onclick=()=>cloud('load');
 $('syncBtn').onclick=()=>$('indicatorPanel').classList.add('open');
 
 restoreLocal();
+updateCloudOpacityLabels();
 setPaneHeight();
 resizeCanvas();
 syncSelectedControls();
