@@ -31,6 +31,7 @@ main{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 #cloud,#draw{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 #draw{z-index:4}
 #draw.on{pointer-events:auto;cursor:crosshair;touch-action:none}
+#countdown{position:absolute;right:0;z-index:5;padding:2px 0;text-align:center;font-size:11px;color:#fff;pointer-events:none}
 #pane{height:180px;flex-shrink:0;border-top:1px solid var(--line)}
 #panel{display:none;position:absolute;z-index:20;right:8px;top:8px;width:min(480px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:9px;font-size:12px}
 #panel.open{display:block}
@@ -65,7 +66,7 @@ section h4{margin:12px 0 6px;padding-top:9px;border-top:1px solid var(--line)}
 </div>
 <div class="info"><span id="price">-</span><span id="rsiTop">RSI: -</span><span id="ohlc"></span></div>
 <main>
- <div id="chart"><canvas id="cloud"></canvas><canvas id="draw"></canvas></div>
+ <div id="chart"><canvas id="cloud"></canvas><canvas id="draw"></canvas><div id="countdown" hidden></div></div>
  <div id="pane"></div>
  <div id="panel"></div>
 </main>
@@ -87,7 +88,7 @@ const API={
 const state={market:'spot',symbol:'BTCUSDT',interval:'15m'};
 let rows=[],socket,reqId=0,loadingOld=false,hasMore=true,rsi=[],cloudPts=[],timer,saveTimer,frame;
 let drawings=[],selected=new Set(),tool='none',start=null,preview=null,drag=null,magnet=false,hidden=false,allLocked=false;
-let priceLines=[];
+let priceLines=[],clockOffset=0,ready=false; // clockOffset: 바이낸스 서버 시간 - 내 기기 시간
 
 for(const s of ['BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT','BNBUSDT','DOGEUSDT','ADAUSDT'])$('symbol').add(new Option(s));
 for(const s in SECONDS)$('interval').add(new Option(s));
@@ -250,6 +251,25 @@ function showRSI(i){
  $('rsiTop').hidden=!on('showRSI');
  $('rsiTop').textContent='RSI: '+(rsi[i]==null?'-':rsi[i].toFixed(2));
 }
+/* ===== 캔들 마감 카운트다운 ===== */
+function closeTime(r){
+ if(state.interval!=='1M')return r.openTime+SECONDS[state.interval]*1000;
+ const d=new Date(r.openTime);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1);
+}
+function countdown(){
+ const el=$('countdown'),r=rows.at(-1),y=r?candles.priceToCoordinate(r.close):null;
+ // 데이터가 없거나 현재가가 화면 밖이면 숨김
+ if(!ready||y==null||y<0||y>$('chart').clientHeight-45){el.hidden=true;return}
+ const left=Math.max(0,Math.ceil((closeTime(r)-Date.now()-clockOffset)/1000));
+ const p=n=>String(n).padStart(2,'0');
+ const d=Math.floor(left/86400),h=Math.floor(left%86400/3600),m=Math.floor(left%3600/60),sec=left%60;
+ el.textContent=d?`${d}일 ${p(h)}시`:h?`${p(h)}:${p(m)}:${p(sec)}`:`${p(m)}:${p(sec)}`;
+ el.style.top=y+10+'px';
+ el.style.width=chart.priceScale('right').width()+'px';
+ el.style.background=r.close>=r.open?'#22c55e':'#ef4444';
+ el.hidden=false;
+}
+setInterval(countdown,200);
 async function klines(end){
  const res=await fetch(`${API[state.market].rest}?symbol=${state.symbol}&interval=${state.interval}&limit=1000${end?'&endTime='+end:''}`);
  if(!res.ok)throw Error('HTTP '+res.status);
@@ -260,11 +280,11 @@ function setCandles(){candles.setData(rows);volume.setData(rows.map(vol))}
 async function load(){
  const id=++reqId;
  if(socket){socket.onclose=null;socket.close()}
- loadingOld=true;status('데이터 로딩 중...');
+ loadingOld=true;ready=false;status('데이터 로딩 중...');
  try{
   const data=await klines();
   if(id!==reqId)return;
-  rows=data;hasMore=data.length===1000;
+  rows=data;ready=true;hasMore=data.length===1000;
   setCandles();update();
   active=chart;ts.setVisibleLogicalRange({from:rows.length-150,to:rows.length+30});
   showPrice(rows.at(-1));
@@ -275,8 +295,9 @@ function connect(id){
  socket=new WebSocket(`${API[state.market].ws}${state.symbol.toLowerCase()}@kline_${state.interval}`);
  socket.onopen=()=>status('실시간 연결','live');
  socket.onmessage=e=>{
-  const k=JSON.parse(e.data).k;
+  const msg=JSON.parse(e.data),k=msg.k;
   if(id!==reqId||!k)return;
+  if(msg.E)clockOffset=msg.E-Date.now();
   const r=bar(k.t,k.o,k.h,k.l,k.c,k.v);
   if(rows.at(-1).time===r.time)rows[rows.length-1]=r;else rows.push(r);
   candles.update(r);volume.update(vol(r));showPrice(r);
