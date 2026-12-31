@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -27,7 +26,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #status.error{color:var(--red)}
 #workspace{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 #chart{position:relative;flex:1;min-height:180px}
-#paneChart{height:180px;min-height:100px;border-top:1px solid var(--line)}
+#paneChart{height:180px;min-height:100px;border-top:1px solid var(--line);flex-shrink:0}
 #drawCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 #drawCanvas.enabled{pointer-events:auto;cursor:crosshair}
 #drawCanvas.selecting{pointer-events:none;cursor:default}
@@ -40,6 +39,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
 input[type=number]{width:65px;padding:5px;background:#111820;border:1px solid #394555;border-radius:5px}
 input[type=color]{width:34px;height:27px;padding:1px;background:#111820;border:1px solid #394555}
 input[type=checkbox]{accent-color:#60a5fa}
+input[type=range]{accent-color:#60a5fa;min-width:100px;flex:1}
+.width-control{display:flex;align-items:center;gap:5px}
+.width-control input{width:55px}
 #maSettings{display:grid;gap:5px}
 .ma-row{display:grid;grid-template-columns:22px 1fr 58px 60px 35px 40px;gap:4px;align-items:center}
 .ma-row input[type=number]{width:100%;min-width:0}
@@ -54,7 +56,6 @@ input[type=checkbox]{accent-color:#60a5fa}
 .panel-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
 @media(max-width:600px){
 #price{font-size:20px}
-#paneChart{height:150px}
 header button,header select{font-size:11px;padding:6px}
 }
 </style>
@@ -111,14 +112,36 @@ header button,header select{font-size:11px;padding:6px}
     <div class="section">
       <div class="section-title">일목균형표</div>
       <div class="row"><input id="showIchimoku" type="checkbox" checked><label>일목균형표 표시</label></div>
-      <div class="row">전환선 <input id="tenkanLen" type="number" value="9"> 기준선 <input id="kijunLen" type="number" value="26"></div>
-      <div class="row">선행스팬 B <input id="spanBLen" type="number" value="52"> 이동 봉 <input id="displace" type="number" value="26"></div>
-      <div class="row"><input id="showCloud" type="checkbox" checked><label>구름대 표시</label></div>
+      <div class="row">전환선 기간 <input id="tenkanLen" type="number" value="9"> 기준선 기간 <input id="kijunLen" type="number" value="26"></div>
+      <div class="row">선행스팬 B 기간 <input id="spanBLen" type="number" value="52"> 이동 봉 <input id="displace" type="number" value="26"></div>
+
+      <div class="row">
+        <input id="showTenkan" type="checkbox" checked><label>전환선</label>
+        <span class="width-control">굵기 <input id="tenkanWidth" type="number" min="1" max="4" value="1"></span>
+      </div>
+      <div class="row">
+        <input id="showKijun" type="checkbox" checked><label>기준선</label>
+        <span class="width-control">굵기 <input id="kijunWidth" type="number" min="1" max="4" value="1"></span>
+      </div>
+      <div class="row">
+        <input id="showSpanA" type="checkbox" checked><label>선행스팬 A</label>
+        <span class="width-control">굵기 <input id="spanAWidth" type="number" min="1" max="4" value="1"></span>
+      </div>
+      <div class="row">
+        <input id="showSpanB" type="checkbox" checked><label>선행스팬 B</label>
+        <span class="width-control">굵기 <input id="spanBWidth" type="number" min="1" max="4" value="1"></span>
+      </div>
+      <div class="row">
+        <input id="showChikou" type="checkbox" checked><label>후행스팬</label>
+        <span class="width-control">굵기 <input id="chikouWidth" type="number" min="1" max="4" value="1"></span>
+      </div>
+      <div class="row"><input id="showCloud" type="checkbox" checked><label>구름대 표시 (선행스팬 A/B)</label></div>
     </div>
 
     <div class="section">
       <div class="section-title">Supertrend</div>
       <div class="row"><input id="showST" type="checkbox" checked><label>표시</label> ATR <input id="atrLen" type="number" value="10"> 배수 <input id="stFactor" type="number" value="3" step=".1"></div>
+      <div class="row">선 굵기 <input id="stWidth" type="number" min="1" max="4" value="2"></div>
     </div>
 
     <div class="section">
@@ -129,36 +152,52 @@ header button,header select{font-size:11px;padding:6px}
     <div class="section">
       <div class="section-title">볼린저밴드</div>
       <div class="row"><input id="showBB" type="checkbox"><label>표시</label> 기간 <input id="bbLen" type="number" value="20"> 배수 <input id="bbMult" type="number" value="2" step=".1"></div>
+      <div class="row">선 굵기 <input id="bbWidth" type="number" min="1" max="4" value="1"></div>
+      <div class="small">볼린저밴드는 메인 캔들 차트 위에 표시됩니다.</div>
     </div>
 
     <div class="section">
       <div class="section-title">Parabolic SAR</div>
       <div class="row"><input id="showSAR" type="checkbox"><label>표시</label> 시작 <input id="sarStep" type="number" value=".02" step=".001"> 최대 <input id="sarMax" type="number" value=".2" step=".01"></div>
+      <div class="row">선 굵기 <input id="sarWidth" type="number" min="1" max="4" value="2"></div>
     </div>
 
     <div class="section">
       <div class="section-title">RSI</div>
-      <div class="row"><input id="showRSI" type="checkbox" checked><label>상단 표시</label> 기간 <input id="rsiLen" type="number" value="15"></div>
+      <div class="row"><input id="showRSI" type="checkbox" checked><label>표시</label> 기간 <input id="rsiLen" type="number" value="15"></div>
+      <div class="row">선 굵기 <input id="rsiWidth" type="number" min="1" max="4" value="1"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">하단 보조지표 영역</div>
+      <div class="row">
+        높이
+        <input id="paneHeight" type="range" min="100" max="450" step="10" value="180">
+        <span id="paneHeightValue">180px</span>
+      </div>
+      <div class="small">RSI, MACD, KDJ, OBV, OI가 표시되는 하단 영역의 높이를 조절합니다.</div>
     </div>
 
     <div class="section">
       <div class="section-title">MACD</div>
       <div class="row"><input id="showMACD" type="checkbox"><label>표시</label> 빠름 <input id="macdFast" type="number" value="12"> 느림 <input id="macdSlow" type="number" value="26"> 신호 <input id="macdSignal" type="number" value="9"></div>
+      <div class="row">MACD 굵기 <input id="macdWidth" type="number" min="1" max="4" value="1"> 신호선 굵기 <input id="signalWidth" type="number" min="1" max="4" value="1"></div>
     </div>
 
     <div class="section">
       <div class="section-title">KDJ</div>
       <div class="row"><input id="showKDJ" type="checkbox"><label>표시</label> 기간 <input id="kdjLen" type="number" value="9"></div>
+      <div class="row">선 굵기 <input id="kdjWidth" type="number" min="1" max="4" value="1"></div>
     </div>
 
     <div class="section">
       <div class="section-title">OBV</div>
-      <div class="row"><input id="showOBV" type="checkbox"><label>표시</label></div>
+      <div class="row"><input id="showOBV" type="checkbox"><label>표시</label> 선 굵기 <input id="obvWidth" type="number" min="1" max="4" value="1"></div>
     </div>
 
     <div class="section">
       <div class="section-title">선물 미결제약정 (OI)</div>
-      <div class="row"><input id="showOI" type="checkbox"><label>표시 (선물 전용)</label></div>
+      <div class="row"><input id="showOI" type="checkbox"><label>표시 (선물 전용)</label> 선 굵기 <input id="oiWidth" type="number" min="1" max="4" value="1"></div>
       <div class="small">Binance Futures OI 이력 API를 사용합니다. 제공 기간 및 심볼에 따라 데이터가 없을 수 있습니다.</div>
     </div>
 
@@ -232,6 +271,7 @@ const L={
  bbU:line('#8b5cf6'),bbM:line('#8b5cf6'),bbL:line('#8b5cf6'),
  sar:line('#fbbf24',2)
 };
+
 let maLines=[];
 const maDefaults=[
  [20,'SMA','#eab308',true],[50,'SMA','#3b82f6',true],
@@ -264,14 +304,64 @@ const pane=LightweightCharts.createChart($('paneChart'),{
  rightPriceScale:{borderColor:'#303b49'},
  timeScale:{visible:true,borderColor:'#303b49',timeVisible:true}
 });
+
 const macdLine=pane.addLineSeries({color:'#60a5fa',lineWidth:1,priceLineVisible:false});
 const signalLine=pane.addLineSeries({color:'#f59e0b',lineWidth:1,priceLineVisible:false});
-const kLine=pane.addLineSeries({color:'#60a5fa',priceLineVisible:false});
-const dLine=pane.addLineSeries({color:'#f59e0b',priceLineVisible:false});
-const jLine=pane.addLineSeries({color:'#c084fc',priceLineVisible:false});
-const obvLine=pane.addLineSeries({color:'#22c55e',priceLineVisible:false});
-const oiLine=pane.addLineSeries({color:'#f97316',priceLineVisible:false});
-const rsiLine=pane.addLineSeries({color:'#f59e0b',priceLineVisible:false});
+const kLine=pane.addLineSeries({color:'#60a5fa',lineWidth:1,priceLineVisible:false});
+const dLine=pane.addLineSeries({color:'#f59e0b',lineWidth:1,priceLineVisible:false});
+const jLine=pane.addLineSeries({color:'#c084fc',lineWidth:1,priceLineVisible:false});
+const obvLine=pane.addLineSeries({color:'#22c55e',lineWidth:1,priceLineVisible:false});
+const oiLine=pane.addLineSeries({color:'#f97316',lineWidth:1,priceLineVisible:false});
+const rsiLine=pane.addLineSeries({color:'#f59e0b',lineWidth:1,priceLineVisible:false});
+
+function boundedWidth(id,defaultValue=1){
+ return Math.max(1,Math.min(4,Math.floor(+$ (id).value||defaultValue)));
+}
+function applyLineWidths(){
+ const widths={
+  tenkan:boundedWidth('tenkanWidth'),
+  kijun:boundedWidth('kijunWidth'),
+  spanA:boundedWidth('spanAWidth'),
+  spanB:boundedWidth('spanBWidth'),
+  chikou:boundedWidth('chikouWidth'),
+  st:boundedWidth('stWidth',2),
+  bb:boundedWidth('bbWidth'),
+  sar:boundedWidth('sarWidth',2)
+ };
+ L.tenkan.applyOptions({lineWidth:widths.tenkan});
+ L.kijun.applyOptions({lineWidth:widths.kijun});
+ L.spanA.applyOptions({lineWidth:widths.spanA});
+ L.spanB.applyOptions({lineWidth:widths.spanB});
+ L.chikou.applyOptions({lineWidth:widths.chikou});
+ L.st.applyOptions({lineWidth:widths.st});
+ [L.bbU,L.bbM,L.bbL].forEach(s=>s.applyOptions({lineWidth:widths.bb}));
+ L.sar.applyOptions({lineWidth:widths.sar});
+
+ macdLine.applyOptions({lineWidth:boundedWidth('macdWidth')});
+ signalLine.applyOptions({lineWidth:boundedWidth('signalWidth')});
+ [kLine,dLine,jLine].forEach(s=>s.applyOptions({lineWidth:boundedWidth('kdjWidth')}));
+ obvLine.applyOptions({lineWidth:boundedWidth('obvWidth')});
+ oiLine.applyOptions({lineWidth:boundedWidth('oiWidth')});
+ rsiLine.applyOptions({lineWidth:boundedWidth('rsiWidth')});
+}
+
+function setPaneHeight(){
+ const h=Math.max(100,Math.min(450,+$('paneHeight').value||180));
+ const el=$('paneChart');
+ el.style.height=h+'px';
+ $('paneHeightValue').textContent=h+'px';
+ pane.applyOptions({width:el.clientWidth,height:h});
+ chart.applyOptions({width:$('chart').clientWidth,height:$('chart').clientHeight});
+ resizeCanvas();
+}
+$('paneHeight').addEventListener('input',()=>{
+ setPaneHeight();
+ scheduleSave();
+});
+new ResizeObserver(()=>{
+ const el=$('paneChart');
+ pane.applyOptions({width:el.clientWidth,height:el.clientHeight});
+}).observe($('paneChart'));
 
 function sec(){
  return {'1m':60,'5m':300,'15m':900,'1h':3600,'2h':7200,'4h':14400,'8h':28800,'12h':43200,'1d':86400,'1w':604800,'1M':2592000}[state.interval];
@@ -309,23 +399,35 @@ function showPrice(r){
 
 function calculateIchimoku(){
  let n=rows.length,ten=[],kij=[],a=[],b=[],ch=[];
- let tl=+ $('tenkanLen').value||9,kl=+ $('kijunLen').value||26,bl=+ $('spanBLen').value||52,dis=+ $('displace').value||26;
+ let tl=+$('tenkanLen').value||9;
+ let kl=+$('kijunLen').value||26;
+ let bl=+$('spanBLen').value||52;
+ let dis=+$('displace').value||26;
+
  for(let i=0;i<n;i++){
-  ten[i]=rollingMid(i,tl);kij[i]=rollingMid(i,kl);
+  ten[i]=rollingMid(i,tl);
+  kij[i]=rollingMid(i,kl);
   a[i]=ten[i]!==null&&kij[i]!==null?(ten[i]+kij[i])/2:null;
-  b[i]=rollingMid(i,bl);ch[i]=rows[i].close;
+  b[i]=rollingMid(i,bl);
+  ch[i]=rows[i].close;
  }
+
  let shift=(arr,offset)=>{
   let out=[];
-  arr.forEach((v,i)=>{if(v!==null)out.push({time:rows[i].time+sec()*offset,value:v})});
+  arr.forEach((v,i)=>{
+   if(v!==null)out.push({time:rows[i].time+sec()*offset,value:v});
+  });
   return out;
  };
- let show=$('showIchimoku').checked;
- L.tenkan.setData(show?shift(ten,0):[]);
- L.kijun.setData(show?shift(kij,0):[]);
- L.spanA.setData(show?shift(a,dis):[]);
- L.spanB.setData(show?shift(b,dis):[]);
- L.chikou.setData(show?shift(ch,-dis):[]);
+
+ let master=$('showIchimoku').checked;
+ let cloud=$('showCloud').checked;
+
+ L.tenkan.setData(master&&$('showTenkan').checked?shift(ten,0):[]);
+ L.kijun.setData(master&&$('showKijun').checked?shift(kij,0):[]);
+ L.spanA.setData(master&&cloud&&$('showSpanA').checked?shift(a,dis):[]);
+ L.spanB.setData(master&&cloud&&$('showSpanB').checked?shift(b,dis):[]);
+ L.chikou.setData(master&&$('showChikou').checked?shift(ch,-dis):[]);
 }
 
 function calculateMA(){
@@ -376,7 +478,9 @@ function calculateBB(){
   upper.push(avg+mult*sd);lower.push(avg-mult*sd);
  }
  let show=$('showBB').checked;
- setData(L.bbU,show?upper:[]);setData(L.bbM,show?mid:[]);setData(L.bbL,show?lower:[]);
+ setData(L.bbU,show?upper:[]);
+ setData(L.bbM,show?mid:[]);
+ setData(L.bbL,show?lower:[]);
 }
 
 function calculateSAR(){
@@ -418,7 +522,7 @@ function calculateRSI(){
  let last=values[n-1];
  $('rsiTop').style.display=$('showRSI').checked?'block':'none';
  $('rsiTop').textContent='RSI: '+(last===null?'-':last.toFixed(2));
- setData(rsiLine, $('showRSI').checked?values:[]);
+ setData(rsiLine,$('showRSI').checked?values:[]);
 }
 
 function calculateMACD(){
@@ -468,6 +572,7 @@ async function calculateOI(){
 
 function updateIndicators(){
  if(!rows.length)return;
+ applyLineWidths();
  calculateIchimoku();calculateMA();calculateSupertrend();
  calculateBB();calculateSAR();calculateRSI();
  calculateMACD();calculateKDJ();calculateOBV();calculateOI();
@@ -643,7 +748,6 @@ function drawHandle(x,y){
  ctx.restore();
 }
 
-/* 수평선과 수평 레이의 가격을 오른쪽 가격축에 표시 */
 function refreshDrawingPriceLines(){
  for(const line of drawingPriceLines.values()){
   try{candles.removePriceLine(line)}catch(e){}
@@ -696,8 +800,6 @@ function drawAll(){
   ctx.save();
   ctx.strokeStyle=d.color||'#facc15';
   ctx.fillStyle=d.color||'#facc15';
-
-  /* 요청사항: 선 두께는 선택 여부와 관계없이 1 */
   ctx.lineWidth=1;
 
   if(d.type==='vertical'){
@@ -853,7 +955,6 @@ $('lockDrawingsBtn').onclick=()=>{
  scheduleSave();
 };
 
-/* 선택한 드로잉만 잠금 또는 잠금 해제 */
 $('lockSelectedBtn').onclick=()=>{
  let d=drawings.find(x=>x.id===selectedDrawing);
  if(!d||allLocked)return;
@@ -865,7 +966,6 @@ $('lockSelectedBtn').onclick=()=>{
  scheduleSave();
 };
 
-/* 잠기지 않은 선택 드로잉만 삭제 */
 $('deleteDrawBtn').onclick=()=>{
  let d=drawings.find(x=>x.id===selectedDrawing);
  if(!d)return;
@@ -882,7 +982,6 @@ $('deleteDrawBtn').onclick=()=>{
  scheduleSave();
 };
 
-/* 선택한 텍스트 내용 수정 */
 $('editTextBtn').onclick=()=>{
  let d=drawings.find(x=>x.id===selectedDrawing);
  if(!d||d.type!=='text')return;
@@ -900,7 +999,6 @@ $('editTextBtn').onclick=()=>{
  scheduleSave();
 };
 
-/* 선택한 텍스트의 색상 및 크기 변경 */
 function updateSelectedTextStyle(){
  let d=drawings.find(x=>x.id===selectedDrawing);
  if(!d||d.type!=='text'||d.locked||allLocked)return;
@@ -929,7 +1027,6 @@ function moveEndpoint(d,part,x,y){
  if(d.type==='horizontal'||d.type==='ray')refreshDrawingPriceLines();
 }
 
-/* 차트 선택与 드로잉 편집 */
 chartEl.addEventListener('pointerdown',e=>{
  if(currentTool!=='none')return;
  if(drawHidden)return;
@@ -1037,7 +1134,6 @@ function finishSelectionDrag(e){
 chartEl.addEventListener('pointerup',finishSelectionDrag,true);
 chartEl.addEventListener('pointercancel',finishSelectionDrag,true);
 
-/* 그리기 도구 */
 canvas.addEventListener('pointerdown',e=>{
  if(currentTool==='none'||allLocked)return;
  let r=canvas.getBoundingClientRect();
@@ -1099,7 +1195,6 @@ function endPointer(e){
  let r=canvas.getBoundingClientRect();
  let p=snapPoint(e.clientX-r.left,e.clientY-r.top);
 
- /* 측정 도구는 임시 표시만 하고 저장하지 않음 */
  if(currentTool==='measure'){
   drawStart=null;
   previewPoint=null;
@@ -1226,6 +1321,7 @@ function applySettings(data){
  $('hideDrawingsBtn').textContent=drawHidden?'전체 표시':'전체 숨김';
  $('lockDrawingsBtn').textContent=allLocked?'전체 잠금 해제':'전체 잠금';
 
+ setPaneHeight();
  renderDrawingList();
  syncSelectedControls();
  updateIndicators();
@@ -1293,6 +1389,7 @@ $('loadCloud').onclick=()=>cloud('load');
 $('syncBtn').onclick=()=>$('indicatorPanel').classList.add('open');
 
 restoreLocal();
+setPaneHeight();
 resizeCanvas();
 syncSelectedControls();
 load();
