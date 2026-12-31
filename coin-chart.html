@@ -6,2893 +6,628 @@
 <title>Coin Chart Pro</title>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{--bg:#12161c;--panel:#1a2029;--line:#303b49;--text:#e6ebf2;--muted:#8b96a5;--green:#22c55e;--red:#ef4444}
+:root{--bg:#12161c;--panel:#1a2029;--line:#303b49;--text:#e6ebf2;--muted:#8b96a5;--blue:#60a5fa}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--text);font-family:Arial,"Malgun Gothic",sans-serif;display:flex;flex-direction:column;height:100dvh}
-header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font-family:Arial,"Malgun Gothic",sans-serif}
 button,select,input{font:inherit;color:var(--text)}
-button,select{background:transparent;border:1px solid var(--line);border-radius:6px;padding:7px;cursor:pointer}
-select{background:var(--bg)}
-button.active{background:var(--text);color:var(--bg)}
+button,select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;cursor:pointer}
+button.active{background:var(--blue);color:#08111e}
 button:disabled{opacity:.4;cursor:not-allowed}
-.spacer{flex:1}
-.info{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:8px 12px}
-#price{font-size:24px;font-weight:bold}
+input[type=number],input[type=password]{width:65px;padding:4px;background:#111820;border:1px solid var(--line);border-radius:5px}
+input[type=password]{width:160px}
+input[type=color]{width:34px;height:26px;padding:1px;background:none;border:1px solid var(--line)}
+input[type=range]{flex:1;min-width:90px;accent-color:var(--blue)}
+header,#tools,.info{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px}
+header,#tools{background:var(--panel);border-bottom:1px solid var(--line)}
+#tools{font-size:11px}
+#tools button{padding:4px 7px}
+#status{margin-left:auto;font-size:11px;color:var(--muted)}
+#status.live{color:#22c55e}#status.error{color:#ef4444}
+#price{font-size:22px;font-weight:bold}
 #rsiTop{font-size:12px;color:#f59e0b}
-#ohlc,#status{font-size:11px;color:var(--muted)}
-#status{margin-left:auto}
-#status.live{color:var(--green)}
-#status.error{color:var(--red)}
-#workspace{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-#chart{position:relative;flex:1;min-height:180px}
-#cloudCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
-#paneChart{height:180px;min-height:100px;border-top:1px solid var(--line);flex-shrink:0}
-#drawCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
-#drawCanvas.enabled{pointer-events:auto;cursor:crosshair}
-#drawCanvas.selecting{pointer-events:none;cursor:default}
-#indicatorPanel{display:none;position:absolute;z-index:20;right:8px;top:8px;width:min(480px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:13px;background:var(--panel);border:1px solid #465466;border-radius:9px;box-shadow:0 10px 30px #000a;font-size:12px}
-#indicatorPanel.open{display:block}
-.section{border-top:1px solid var(--line);padding-top:9px;margin-top:10px}
-.section-title{font-weight:bold;font-size:14px;margin-bottom:8px}
-.row{display:flex;align-items:center;gap:7px;margin:7px 0;flex-wrap:wrap}
-.row label{min-width:50px;flex:1}
-input[type=number]{width:65px;padding:5px;background:#111820;border:1px solid #394555;border-radius:5px}
-input[type=color]{width:34px;height:27px;padding:1px;background:#111820;border:1px solid #394555;cursor:pointer}
-input[type=checkbox]{accent-color:#60a5fa}
-input[type=range]{accent-color:#60a5fa;min-width:100px;flex:1}
-.width-control{display:flex;align-items:center;gap:5px}
-.width-control input{width:55px}
-#maSettings{display:grid;gap:5px}
-.ma-row{display:grid;grid-template-columns:22px 1fr 58px 60px 35px 40px;gap:4px;align-items:center}
-.ma-row input[type=number]{width:100%;min-width:0}
-.ma-row select{padding:4px;font-size:11px}
-.small{font-size:10px;color:var(--muted)}
-#drawingToolbar{display:flex;gap:5px;flex-wrap:wrap;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}
-#drawingToolbar button{font-size:11px;padding:5px 7px}
-#drawingToolbar button.active{background:#60a5fa;color:#08111e}
-#drawingList{max-height:120px;overflow:auto}
-.draw-item{display:flex;gap:7px;align-items:center;padding:5px;border-bottom:1px solid var(--line)}
-.draw-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.panel-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
-@media(max-width:600px){
-#price{font-size:20px}
-header button,header select{font-size:11px;padding:6px}
-}
+#ohlc,.small{font-size:11px;color:var(--muted)}
+main{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#chart{position:relative;flex:1;min-height:180px;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#draw{z-index:4}
+#draw.on{pointer-events:auto;cursor:crosshair;touch-action:none}
+#pane{height:180px;flex-shrink:0;border-top:1px solid var(--line)}
+#panel{display:none;position:absolute;z-index:20;right:8px;top:8px;width:min(480px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:9px;font-size:12px}
+#panel.open{display:block}
+section h4{margin:12px 0 6px;padding-top:9px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+.row>span:first-child{min-width:70px}
+#drawList{max-height:140px;overflow:auto}
+#drawList .row{font-size:11px;margin:0;padding:4px}
+#drawList .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drawList .sel{background:#293545}
 </style>
 </head>
 <body>
-
 <header>
-  <div id="marketGroup">
-    <button data-market="spot" class="active">현물</button>
-    <button data-market="futures">선물</button>
-  </div>
-  <select id="symbolSelect"></select>
-  <select id="intervalSelect"></select>
-  <button id="indicatorBtn">지표 설정</button>
-  <button id="drawBtn">그리기</button>
-  <button id="syncBtn">동기화</button>
-  <span class="spacer"></span>
-  <span id="status">연결 대기</span>
+ <button data-market="spot">현물</button><button data-market="futures">선물</button>
+ <select id="symbol"></select><select id="interval"></select>
+ <button data-open>지표 설정</button><button id="drawBtn">그리기</button><button data-open>동기화</button>
+ <span id="status">연결 대기</span>
 </header>
-
-<div id="drawingToolbar">
-  <button data-tool="none" class="active">선택</button>
-  <button data-tool="trend">추세선</button>
-  <button data-tool="horizontal">수평선</button>
-  <button data-tool="ray">수평 레이</button>
-  <button data-tool="vertical">수직선</button>
-  <button data-tool="measure">측정</button>
-  <button data-tool="text">텍스트</button>
-  <label class="small">글자색 <input id="drawTextColor" type="color" value="#facc15"></label>
-  <label class="small">글자 크기 <input id="drawTextSize" type="number" min="8" max="48" value="14"></label>
-  <button id="editTextBtn">텍스트 수정</button>
-  <button id="lockSelectedBtn">선택 잠금</button>
-  <button id="magnetBtn">자석 OFF</button>
-  <button id="hideDrawingsBtn">전체 숨김</button>
-  <button id="lockDrawingsBtn">전체 잠금</button>
-  <button id="deleteDrawBtn">선택 삭제</button>
+<div id="tools">
+ <button data-tool="none">선택</button><button data-tool="trend">추세선</button><button data-tool="horizontal">수평선</button><button data-tool="ray">수평 레이</button><button data-tool="vertical">수직선</button><button data-tool="measure">측정</button><button data-tool="text">텍스트</button>
+ <label>글자색 <input id="textColor" type="color" value="#facc15"></label>
+ <label>크기 <input id="textSize" type="number" min="8" max="48" value="14"></label>
+ <button id="editText">텍스트 수정</button>
+ <label>선 색상 <input id="lineColor" type="color" value="#facc15"></label>
+ <label>굵기 <input id="lineWidth" type="number" min="1" max="5" value="1"></label>
+ <label>투명도 <input id="lineOpacity" type="range" min="0" max="100" value="100"></label>
+ <button id="selectAll">전체 선택</button><button id="clearSel">선택 해제</button>
+ <button id="group">그룹 묶기</button><button id="ungroup">그룹 해제</button>
+ <button id="lockSel">선택 잠금</button><button id="delSel">선택 삭제</button>
+ <button id="magnet">자석 OFF</button><button id="hideAll">전체 숨김</button><button id="lockAll">전체 잠금</button>
 </div>
-
-<section class="info">
-  <div id="price">-</div>
-  <div id="rsiTop">RSI: -</div>
-  <div id="ohlc"></div>
-</section>
-
-<main id="workspace">
-  <div id="chart">
-    <canvas id="cloudCanvas"></canvas>
-    <canvas id="drawCanvas"></canvas>
-  </div>
-  <div id="paneChart"></div>
-
-  <div id="indicatorPanel">
-    <h3>차트 설정</h3>
-
-    <div class="section">
-      <div class="section-title">일목균형표</div>
-      <div class="row"><input id="showIchimoku" type="checkbox" checked><label>일목균형표 표시</label></div>
-      <div class="row">전환선 기간 <input id="tenkanLen" type="number" value="9"> 기준선 기간 <input id="kijunLen" type="number" value="26"></div>
-      <div class="row">선행스팬 B 기간 <input id="spanBLen" type="number" value="52"> 이동 봉 <input id="displace" type="number" value="26"></div>
-
-      <div class="row">
-        <input id="showTenkan" type="checkbox" checked><label>전환선</label>
-        <span class="width-control">굵기 <input id="tenkanWidth" type="number" min="1" max="4" value="1"></span>
-        <span class="small">색상</span><input id="tenkanColor" type="color" value="#2962ff">
-      </div>
-      <div class="row">
-        <input id="showKijun" type="checkbox" checked><label>기준선</label>
-        <span class="width-control">굵기 <input id="kijunWidth" type="number" min="1" max="4" value="1"></span>
-        <span class="small">색상</span><input id="kijunColor" type="color" value="#f23645">
-      </div>
-      <div class="row">
-        <input id="showSpanA" type="checkbox" checked><label>선행스팬 A</label>
-        <span class="width-control">굵기 <input id="spanAWidth" type="number" min="1" max="4" value="1"></span>
-        <span class="small">색상</span><input id="spanAColor" type="color" value="#089981">
-      </div>
-      <div class="row">
-        <input id="showSpanB" type="checkbox" checked><label>선행스팬 B</label>
-        <span class="width-control">굵기 <input id="spanBWidth" type="number" min="1" max="4" value="1"></span>
-        <span class="small">색상</span><input id="spanBColor" type="color" value="#f23645">
-      </div>
-      <div class="row">
-        <input id="showChikou" type="checkbox" checked><label>후행스팬</label>
-        <span class="width-control">굵기 <input id="chikouWidth" type="number" min="1" max="4" value="1"></span>
-        <span class="small">색상</span><input id="chikouColor" type="color" value="#ab47bc">
-      </div>
-      <div class="row"><input id="showCloud" type="checkbox" checked><label>구름대 경계선 표시 (선행스팬 A/B)</label></div>
-
-      <div class="row">
-        <span>상승 구름 색상</span>
-        <input id="cloudUpColor" type="color" value="#089981">
-        <span class="small">투명도</span>
-        <input id="cloudUpOpacity" type="range" min="0" max="80" value="22">
-        <span id="cloudUpOpacityValue" class="small">22%</span>
-      </div>
-      <div class="row">
-        <span>하락 구름 색상</span>
-        <input id="cloudDownColor" type="color" value="#f23645">
-        <span class="small">투명도</span>
-        <input id="cloudDownOpacity" type="range" min="0" max="80" value="22">
-        <span id="cloudDownOpacityValue" class="small">22%</span>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Supertrend</div>
-      <div class="row"><input id="showST" type="checkbox" checked><label>표시</label> ATR <input id="atrLen" type="number" value="10"> 배수 <input id="stFactor" type="number" value="3" step=".1"></div>
-      <div class="row">선 굵기 <input id="stWidth" type="number" min="1" max="4" value="2"></div>
-      <div class="row">상승 색상 <input id="stUpColor" type="color" value="#22c55e"> 하락 색상 <input id="stDownColor" type="color" value="#ef4444"></div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">이동평균선 (최대 10개)</div>
-      <div id="maSettings"></div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">볼린저밴드</div>
-      <div class="row"><input id="showBB" type="checkbox"><label>표시</label> 기간 <input id="bbLen" type="number" value="20"> 배수 <input id="bbMult" type="number" value="2" step=".1"></div>
-      <div class="row">선 굵기 <input id="bbWidth" type="number" min="1" max="4" value="1"></div>
-      <div class="row">상단 <input id="bbUpperColor" type="color" value="#8b5cf6"> 중앙 <input id="bbMiddleColor" type="color" value="#8b5cf6"> 하단 <input id="bbLowerColor" type="color" value="#8b5cf6"></div>
-      <div class="small">볼린저밴드는 메인 캔들 차트 위에 표시됩니다.</div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Parabolic SAR</div>
-      <div class="row"><input id="showSAR" type="checkbox"><label>표시</label> 시작 <input id="sarStep" type="number" value=".02" step=".001"> 최대 <input id="sarMax" type="number" value=".2" step=".01"></div>
-      <div class="row">점 크기 <input id="sarWidth" type="number" min="1" max="4" value="2"> 점 색상 <input id="sarColor" type="color" value="#fbbf24"></div>
-      <div class="small">SAR은 선 없이 점으로 표시됩니다.</div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">RSI</div>
-      <div class="row"><input id="showRSI" type="checkbox" checked><label>표시</label> 기간 <input id="rsiLen" type="number" value="15"></div>
-      <div class="row">선 굵기 <input id="rsiWidth" type="number" min="1" max="4" value="1"> 색상 <input id="rsiColor" type="color" value="#f59e0b"></div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">하단 보조지표 영역</div>
-      <div class="row">
-        높이
-        <input id="paneHeight" type="range" min="100" max="450" step="10" value="180">
-        <span id="paneHeightValue">180px</span>
-      </div>
-      <div class="small">RSI, MACD, KDJ, OBV, OI가 표시되는 하단 영역의 높이를 조절합니다.</div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">MACD</div>
-      <div class="row"><input id="showMACD" type="checkbox"><label>표시</label> 빠름 <input id="macdFast" type="number" value="12"> 느림 <input id="macdSlow" type="number" value="26"> 신호 <input id="macdSignal" type="number" value="9"></div>
-      <div class="row">MACD 굵기 <input id="macdWidth" type="number" min="1" max="4" value="1"> 신호선 굵기 <input id="signalWidth" type="number" min="1" max="4" value="1"></div>
-      <div class="row">MACD 색상 <input id="macdColor" type="color" value="#60a5fa"> 신호선 색상 <input id="signalColor" type="color" value="#f59e0b"></div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">KDJ</div>
-      <div class="row"><input id="showKDJ" type="checkbox"><label>표시</label> 기간 <input id="kdjLen" type="number" value="9"></div>
-      <div class="row">선 굵기 <input id="kdjWidth" type="number" min="1" max="4" value="1"></div>
-      <div class="row">K 색상 <input id="kColor" type="color" value="#60a5fa"> D 색상 <input id="dColor" type="color" value="#f59e0b"> J 색상 <input id="jColor" type="color" value="#c084fc"></div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">OBV</div>
-      <div class="row"><input id="showOBV" type="checkbox"><label>표시</label> 선 굵기 <input id="obvWidth" type="number" min="1" max="4" value="1"> 색상 <input id="obvColor" type="color" value="#22c55e"></div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">선물 미결제약정 (OI)</div>
-      <div class="row"><input id="showOI" type="checkbox"><label>표시 (선물 전용)</label> 선 굵기 <input id="oiWidth" type="number" min="1" max="4" value="1"> 색상 <input id="oiColor" type="color" value="#f97316"></div>
-      <div class="small">Binance Futures OI 이력 API를 사용합니다. 제공 기간 및 심볼에 따라 데이터가 없을 수 있습니다.</div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">드로잉 목록</div>
-      <div id="drawingList"></div>
-    </div>
-
-    <div class="section">
-      <div class="section-title">기기 간 동기화</div>
-      <div class="row"><label>동기화 코드</label><input id="syncCode" type="password" placeholder="동기화 코드 입력"></div>
-      <div class="row"><button id="saveCloud">클라우드 저장</button><button id="loadCloud">클라우드 불러오기</button></div>
-      <div id="syncStatus" class="small">동기화 코드는 다른 사람과 공유하지 마세요.</div>
-    </div>
-
-    <div class="panel-actions">
-      <button id="resetBtn">지표 기본값</button>
-      <button id="closePanel">닫기</button>
-    </div>
-  </div>
+<div class="info"><span id="price">-</span><span id="rsiTop">RSI: -</span><span id="ohlc"></span></div>
+<main>
+ <div id="chart"><canvas id="cloud"></canvas><canvas id="draw"></canvas></div>
+ <div id="pane"></div>
+ <div id="panel"></div>
 </main>
 
 <script>
-(function(){
+(()=>{
 'use strict';
-
-const $=id=>document.getElementById(id);
-const SYMBOLS=['BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT','BNBUSDT','DOGEUSDT','ADAUSDT'];
-const INTERVALS=['1m','5m','15m','1h','2h','4h','8h','12h','1d','1w','1M'];
+const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
+const on=id=>$(id).checked, val=id=>$(id).value;
+const num=(id,d)=>+val(id)||d;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const SYNC_URL='https://coin-chart-sync.0701502.workers.dev/';
+const STORE='coinChartProSettings', CODE_STORE='coinChartSyncCode';
+const SECONDS={'1m':60,'5m':300,'15m':900,'1h':3600,'2h':7200,'4h':14400,'8h':28800,'12h':43200,'1d':86400,'1w':604800,'1M':2592000};
 const API={
  spot:{rest:'https://api.binance.com/api/v3/klines',ws:'wss://stream.binance.com:9443/ws/'},
- futures:{rest:'https://fapi.binance.com/fapi/v1/klines',ws:'wss://fstream.binance.com/ws/'}
+ futures:{rest:'https://fapi.binance.com/fapi/v1/klines',ws:'wss://fstream.binance.com/market/ws/'}
 };
-const FIXED_SYNC_CODE='07015020701502';
+const state={market:'spot',symbol:'BTCUSDT',interval:'15m'};
+let rows=[],socket,reqId=0,loadingOld=false,hasMore=true,rsi=[],cloudPts=[],timer,saveTimer,frame;
+let drawings=[],selected=new Set(),tool='none',start=null,preview=null,drag=null,magnet=false,hidden=false,allLocked=false;
+let priceLines=[];
 
-let state={market:'spot',symbol:'BTCUSDT',interval:'15m'};
-let rows=[],socket=null,requestId=0,olderBusy=false,moreHistory=true;
-let drawings=[],selectedDrawing=null,currentTool='none',drawStart=null,previewPoint=null,dragState=null,magnet=false,drawHidden=false,allLocked=false;
-let rsiValues=[];let syncingRange=false;
-let saveTimer=null;
-let drawingPriceLines=new Map();
-let cloudA=[],cloudB=[];
+for(const s of ['BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT','BNBUSDT','DOGEUSDT','ADAUSDT'])$('symbol').add(new Option(s));
+for(const s in SECONDS)$('interval').add(new Option(s));
 
-SYMBOLS.forEach(s=>{let o=document.createElement('option');o.value=s;o.textContent=s;$('symbolSelect').appendChild(o)});
-INTERVALS.forEach(s=>{let o=document.createElement('option');o.value=s;o.textContent=s;$('intervalSelect').appendChild(o)});
-$('symbolSelect').value=state.symbol;$('intervalSelect').value=state.interval;
-$('syncCode').value=FIXED_SYNC_CODE;
+/* ===== 설정창 만들기 ===== */
+const chk=(id,v)=>`<input type="checkbox" id="${id}" ${v?'checked':''}>`;
+const nm=(id,v,extra='')=>`<input type="number" id="${id}" value="${v}" ${extra}>`;
+const col=(id,v)=>`<input type="color" id="${id}" value="${v}">`;
+const wid=(id,v=1)=>'굵기 '+nm(id,v,'min="1" max="4"');
+const row=(...a)=>`<div class="row">${a.join(' ')}</div>`;
+const alpha=(key,label)=>row(`<span>${label} 투명도</span>`,`<input type="range" id="opacity_${key}" min="0" max="100" value="100">`,`<output>100%</output>`);
+const sec=(title,...a)=>`<section><h4>${title}</h4>${a.join('')}</section>`;
+const ICHI=[['tenkan','전환선','#2962ff'],['kijun','기준선','#f23645'],['spanA','선행스팬 A','#089981'],['spanB','선행스팬 B','#f23645'],['chikou','후행스팬','#ab47bc']];
+const BB=[['bbUpper','상단'],['bbMiddle','중앙'],['bbLower','하단']];
+const MA=[[20,'#eab308'],[50,'#3b82f6'],[100,'#f97316'],[200,'#a855f7'],['','#22c55e'],['','#ec4899'],['','#06b6d4'],['','#f97316'],['','#a3e635'],['','#d946ef']];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
 
-const chart=LightweightCharts.createChart($('chart'),{
- layout:{background:{type:'solid',color:'#12161c'},textColor:'#8b96a5'},
- grid:{vertLines:{color:'#202832'},horzLines:{color:'#202832'}},
- rightPriceScale:{borderColor:'#303b49'},
- timeScale:{borderColor:'#303b49',timeVisible:true},
- crosshair:{mode:0}
-});
-const candles=chart.addCandlestickSeries({
- upColor:'#22c55e',downColor:'#ef4444',
- borderUpColor:'#22c55e',borderDownColor:'#ef4444',
- wickUpColor:'#22c55e',wickDownColor:'#ef4444'
-});
+$('panel').innerHTML='<h3>차트 설정</h3>'+
+ sec('일목균형표',row(chk('showIchimoku',1),'표시'),
+  row('전환',nm('tenkanLen',9),'기준',nm('kijunLen',26),'선행B',nm('spanBLen',52),'이동',nm('displace',26)),
+  ...ICHI.map(([k,l,c])=>row(chk('show'+cap(k),1),`<span>${l}</span>`,wid(k+'Width'),col(k+'Color',c))+alpha(k,l)),
+  row(chk('showCloud',1),'구름대 표시'),
+  ...[['Up','상승','#089981'],['Down','하락','#f23645']].map(([k,l,c])=>row(`<span>${l} 구름</span>`,col(`cloud${k}Color`,c),`<input type="range" id="cloud${k}Opacity" min="0" max="80" value="22">`,'<output>22%</output>')))+
+ sec('Supertrend',row(chk('showST',1),'표시 ATR',nm('atrLen',10),'배수',nm('stFactor',3,'step=".1"'),wid('stWidth',2)),
+  row('상승',col('stUpColor','#22c55e'),'하락',col('stDownColor','#ef4444')),alpha('stUp','상승선'),alpha('stDown','하락선'))+
+ sec('이동평균선 (최대 10개)',...MA.map(([len,c],i)=>row(chk('maShow'+i,len),`MA ${i+1}`,nm('maLen'+i,len,'min="1"'),`<select id="maType${i}"><option>SMA</option><option>EMA</option></select>`,col('maColor'+i,c),wid('maWidth'+i))),...MA.map((_,i)=>alpha('ma'+i,'MA '+(i+1))))+
+ sec('볼린저밴드',row(chk('showBB'),'표시 기간',nm('bbLen',20),'배수',nm('bbMult',2,'step=".1"'),wid('bbWidth')),
+  row(...BB.map(([k,l])=>l+' '+col(k+'Color','#8b5cf6'))),...BB.map(([k,l])=>alpha(k,l)))+
+ sec('Parabolic SAR',row(chk('showSAR'),'표시 시작',nm('sarStep',.02,'step=".001"'),'최대',nm('sarMax',.2,'step=".01"')),
+  row('점 크기',nm('sarWidth',2,'min="1" max="4"'),col('sarColor','#fbbf24')),alpha('sar','SAR'))+
+ sec('RSI',row(chk('showRSI',1),'표시 기간',nm('rsiLen',15),wid('rsiWidth'),col('rsiColor','#f59e0b')),alpha('rsi','RSI'))+
+ sec('하단 보조지표 높이',row('<input type="range" id="paneHeight" min="100" max="450" step="10" value="180">','<output>180px</output>'))+
+ sec('드로잉 목록','<div id="drawList"></div>')+
+ sec('기기 간 동기화',row('동기화 코드','<input type="password" id="syncCode" placeholder="코드 입력">'),row('<button id="saveCloud">클라우드 저장</button>','<button id="loadCloud">클라우드 불러오기</button>'),'<div id="syncStatus" class="small">동기화 코드는 다른 사람과 공유하지 마세요.</div>')+
+ row('<button id="reset">지표 기본값</button>','<button id="close">닫기</button>');
+
+/* ===== 차트 ===== */
+const options={autoSize:true,layout:{background:{color:'#12161c'},textColor:'#8b96a5'},grid:{vertLines:{color:'#202832'},horzLines:{color:'#202832'}},rightPriceScale:{borderColor:'#303b49',minimumWidth:80},timeScale:{borderColor:'#303b49',timeVisible:true},crosshair:{mode:0}};
+const chart=LightweightCharts.createChart($('chart'),options), pane=LightweightCharts.createChart($('pane'),options), ts=chart.timeScale();
+const quiet={priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false};
+const line=(c=chart,o=quiet)=>c.addLineSeries({lineWidth:1,...o});
+const candles=chart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderVisible:false,wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
 const volume=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:''});
 volume.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});
+const L={};
+for(const k of ['tenkan','kijun','spanA','spanB','chikou','st','bbUpper','bbMiddle','bbLower','sar'])L[k]=line();
+L.sar.applyOptions({lineVisible:false,pointMarkersVisible:true});
+for(let i=0;i<10;i++)L['ma'+i]=line();
+L.rsi=line(pane,{priceLineVisible:false});
 
-const line=(color,width=1)=>chart.addLineSeries({
- color,lineWidth:width,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false
-});
+const rgba=(hex,a=100)=>`rgba(${[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))},${a/100})`;
+const opacity=k=>+val('opacity_'+k);
 
-const L={
- tenkan:line('#2962ff'),kijun:line('#f23645'),
- spanA:line('#089981'),spanB:line('#f23645'),
- chikou:line('#ab47bc'),st:line('#22c55e',2),
- bbU:line('#8b5cf6'),bbM:line('#8b5cf6'),bbL:line('#8b5cf6'),
- sar:chart.addLineSeries({
-  color:'#fbbf24',
-  lineVisible:false,
-  pointMarkersVisible:true,
-  pointMarkersRadius:3,
-  priceLineVisible:false,
-  lastValueVisible:false,
-  crosshairMarkerVisible:false
- })
-};
-
-/* 캔버스 초기화: 구름대와 드로잉 레이어 */
-const canvas=$('drawCanvas'),ctx=canvas.getContext('2d');
-const cloudCanvas=$('cloudCanvas'),cloudCtx=cloudCanvas.getContext('2d');
-const chartEl=$('chart');
-
-let maLines=[];
-const maDefaults=[
- [20,'SMA','#eab308',true],[50,'SMA','#3b82f6',true],
- [100,'SMA','#f97316',true],[200,'SMA','#a855f7',true],
- ['','SMA','#22c55e',false],['','SMA','#ec4899',false],
- ['','SMA','#06b6d4',false],['','SMA','#f97316',false],
- ['','SMA','#a3e635',false],['','SMA','#d946ef',false]
-];
-
-function buildMA(){
- $('maSettings').innerHTML='';
- maDefaults.forEach((d,i)=>{
-  let row=document.createElement('div');row.className='ma-row';
-  row.innerHTML='<input type="checkbox" id="maShow'+i+'" '+(d[3]?'checked':'')+'>'+
-   '<span>MA '+(i+1)+'</span>'+
-   '<input type="number" min="1" id="maLen'+i+'" value="'+d[0]+'">'+
-   '<select id="maType'+i+'"><option>SMA</option><option>EMA</option></select>'+
-   '<input type="color" id="maColor'+i+'" value="'+d[2]+'">'+
-   '<input type="number" min="1" max="4" id="maWidth'+i+'" value="1">';
-  $('maSettings').appendChild(row);
-  $('maType'+i).value=d[1];
-  maLines.push(line(d[2]));
- });
-}
-buildMA();
-
-const pane=LightweightCharts.createChart($('paneChart'),{
- layout:{background:{type:'solid',color:'#12161c'},textColor:'#8b96a5'},
- grid:{vertLines:{color:'#202832'},horzLines:{color:'#202832'}},
- rightPriceScale:{borderColor:'#303b49'},
- timeScale:{visible:true,borderColor:'#303b49',timeVisible:true}
-});
-
-const macdLine=pane.addLineSeries({color:'#60a5fa',lineWidth:1,priceLineVisible:false});
-const signalLine=pane.addLineSeries({color:'#f59e0b',lineWidth:1,priceLineVisible:false});
-const kLine=pane.addLineSeries({color:'#60a5fa',lineWidth:1,priceLineVisible:false});
-const dLine=pane.addLineSeries({color:'#f59e0b',lineWidth:1,priceLineVisible:false});
-const jLine=pane.addLineSeries({color:'#c084fc',lineWidth:1,priceLineVisible:false});
-const obvLine=pane.addLineSeries({color:'#22c55e',lineWidth:1,priceLineVisible:false});
-const oiLine=pane.addLineSeries({color:'#f97316',lineWidth:1,priceLineVisible:false});
-const rsiLine=pane.addLineSeries({color:'#f59e0b',lineWidth:1,priceLineVisible:false});
-
-function boundedWidth(id,defaultValue=1){
- return Math.max(1,Math.min(4,Math.floor(+$(id).value||defaultValue)));
+function applyStyles(){
+ const style=(s,color,width,a=100)=>s.applyOptions({color:rgba(val(color),a),lineWidth:clamp(Math.floor(num(width,1)),1,4)});
+ for(const [k] of ICHI)style(L[k],k+'Color',k+'Width',opacity(k));
+ for(const [k] of BB)style(L[k],k+'Color','bbWidth',opacity(k));
+ for(let i=0;i<10;i++)style(L['ma'+i],'maColor'+i,'maWidth'+i,opacity('ma'+i));
+ style(L.st,'stUpColor','stWidth');
+ style(L.sar,'sarColor','sarWidth',opacity('sar'));
+ L.sar.applyOptions({pointMarkersRadius:clamp(num('sarWidth',2)+1,2,5)});
+ style(L.rsi,'rsiColor','rsiWidth',opacity('rsi'));
+ $$('#panel input[type=range]').forEach(e=>e.nextElementSibling.textContent=e.value+(e.id==='paneHeight'?'px':'%'));
+ $('pane').style.height=val('paneHeight')+'px';
 }
 
-function applyLineWidths(){
- const widths={
-  tenkan:boundedWidth('tenkanWidth'),
-  kijun:boundedWidth('kijunWidth'),
-  spanA:boundedWidth('spanAWidth'),
-  spanB:boundedWidth('spanBWidth'),
-  chikou:boundedWidth('chikouWidth'),
-  st:boundedWidth('stWidth',2),
-  bb:boundedWidth('bbWidth'),
-  sar:boundedWidth('sarWidth',2)
- };
+/* ===== 지표 계산 ===== */
+const sma=(a,n)=>{let s=0;return a.map((v,i)=>{s+=v-(i>=n?a[i-n]:0);return i>=n-1?s/n:null})};
+const ema=(a,n)=>{let e;return a.map((v,i)=>{e=i?v*2/(n+1)+e*(1-2/(n+1)):v;return i>=n-1?e:null})};
+function range(i,n){let hi=-Infinity,lo=Infinity;for(let j=i-n+1;j<=i;j++){hi=Math.max(hi,rows[j].high);lo=Math.min(lo,rows[j].low)}return [hi,lo]}
+const mid=n=>rows.map((_,i)=>{if(i<n-1)return null;const [h,l]=range(i,n);return (h+l)/2});
+const points=a=>a.map((v,i)=>v==null?{time:rows[i].time}:{time:rows[i].time,value:v});
+const set=(s,a,show=true)=>s.setData(show?points(a):[]);
 
- L.tenkan.applyOptions({lineWidth:widths.tenkan,color:$('tenkanColor').value});
- L.kijun.applyOptions({lineWidth:widths.kijun,color:$('kijunColor').value});
- L.spanA.applyOptions({lineWidth:widths.spanA,color:$('spanAColor').value});
- L.spanB.applyOptions({lineWidth:widths.spanB,color:$('spanBColor').value});
- L.chikou.applyOptions({lineWidth:widths.chikou,color:$('chikouColor').value});
-
- L.st.applyOptions({lineWidth:widths.st,color:$('stUpColor').value});
-
- L.bbU.applyOptions({lineWidth:widths.bb,color:$('bbUpperColor').value});
- L.bbM.applyOptions({lineWidth:widths.bb,color:$('bbMiddleColor').value});
- L.bbL.applyOptions({lineWidth:widths.bb,color:$('bbLowerColor').value});
-
- L.sar.applyOptions({
-  color:$('sarColor').value,
-  lineVisible:false,
-  pointMarkersVisible:true,
-  pointMarkersRadius:Math.max(2,widths.sar+1)
- });
-
- macdLine.applyOptions({lineWidth:boundedWidth('macdWidth'),color:$('macdColor').value});
- signalLine.applyOptions({lineWidth:boundedWidth('signalWidth'),color:$('signalColor').value});
-
- kLine.applyOptions({lineWidth:boundedWidth('kdjWidth'),color:$('kColor').value});
- dLine.applyOptions({lineWidth:boundedWidth('kdjWidth'),color:$('dColor').value});
- jLine.applyOptions({lineWidth:boundedWidth('kdjWidth'),color:$('jColor').value});
-
- obvLine.applyOptions({lineWidth:boundedWidth('obvWidth'),color:$('obvColor').value});
- oiLine.applyOptions({lineWidth:boundedWidth('oiWidth'),color:$('oiColor').value});
- rsiLine.applyOptions({lineWidth:boundedWidth('rsiWidth'),color:$('rsiColor').value});
+function ichimoku(){
+ const ten=mid(num('tenkanLen',9)),kij=mid(num('kijunLen',26)),b=mid(num('spanBLen',52));
+ const a=ten.map((v,i)=>v==null||kij[i]==null?null:(v+kij[i])/2);
+ const dis=num('displace',26),step=SECONDS[state.interval],first=rows[0].time;
+ const shift=(arr,n)=>arr.flatMap((v,i)=>{const time=rows[i].time+step*n;return v==null||time<first?[]:[{time,value:v}]});
+ const A=shift(a,dis),B=shift(b,dis),all=on('showIchimoku'),cloud=all&&on('showCloud');
+ const put=(k,data,extra=true)=>L[k].setData(all&&extra&&on('show'+cap(k))?data:[]);
+ put('tenkan',shift(ten,0));put('kijun',shift(kij,0));put('spanA',A,cloud);put('spanB',B,cloud);
+ put('chikou',shift(rows.map(r=>r.close),-dis));
+ const bm=new Map(B.map(p=>[p.time,p.value]));
+ cloudPts=cloud&&on('showSpanA')&&on('showSpanB')?A.filter(p=>bm.has(p.time)).map(p=>({time:p.time,a:p.value,b:bm.get(p.time)})):[];
 }
 
-function setPaneHeight(){
- const h=Math.max(100,Math.min(450,+$('paneHeight').value||180));
- const el=$('paneChart');
- el.style.height=h+'px';
- $('paneHeightValue').textContent=h+'px';
- pane.applyOptions({width:el.clientWidth,height:h});
- chart.applyOptions({width:$('chart').clientWidth,height:$('chart').clientHeight});
- resizeCanvas();
-}
-$('paneHeight').addEventListener('input',()=>{
- setPaneHeight();
- scheduleSave();
-});
-new ResizeObserver(()=>{
- const el=$('paneChart');
- pane.applyOptions({width:el.clientWidth,height:el.clientHeight});
-}).observe($('paneChart'));
-
-function sec(){
- return {'1m':60,'5m':300,'15m':900,'1h':3600,'2h':7200,'4h':14400,'8h':28800,'12h':43200,'1d':86400,'1w':604800,'1M':2592000}[state.interval];
-}
-function localTime(ms){return Math.floor(ms/1000)-new Date(ms).getTimezoneOffset()*60}
-function priceFormat(v){return Number(v).toLocaleString('en-US',{maximumFractionDigits:v>=100?2:v>=1?4:7})}
-function setStatus(t,c=''){ $('status').textContent=t;$('status').className=c}
-function dataSeries(values){
- let out=[];
- values.forEach((v,i)=>{if(v!==null&&Number.isFinite(v))out.push({time:rows[i].time,value:v})});
- return out;
-}
-function rollingMid(i,len){
- if(i<len-1)return null;
- let hi=-Infinity,lo=Infinity;
- for(let j=i-len+1;j<=i;j++){hi=Math.max(hi,rows[j].high);lo=Math.min(lo,rows[j].low)}
- return (hi+lo)/2;
-}
-function ema(values,len){
- let out=[],a=2/(len+1),v=null;
- values.forEach((x,i)=>{v=v===null?x:x*a+v*(1-a);out.push(i>=len-1?v:null)});
- return out;
-}
-function sma(values,len){
- let out=[],sum=0;
- values.forEach((v,i)=>{sum+=v;if(i>=len)sum-=values[i-len];out.push(i>=len-1?sum/len:null)});
- return out;
-}
-function setData(series,values){series.setData(dataSeries(values))}
-function showPrice(r){
- $('price').textContent=priceFormat(r.close);
- $('price').style.color=r.close>=r.open?'#22c55e':'#ef4444';
- $('ohlc').textContent='시 '+priceFormat(r.open)+' 고 '+priceFormat(r.high)+' 저 '+priceFormat(r.low)+' 종 '+priceFormat(r.close);
-}
-
-/* =========================
-   일목균형표 구름대 계산 및 그리기
-========================= */
-
-function calculateIchimoku(){
- let n=rows.length,ten=[],kij=[],a=[],b=[],ch=[];
- let tl=+$('tenkanLen').value||9;
- let kl=+$('kijunLen').value||26;
- let bl=+$('spanBLen').value||52;
- let dis=+$('displace').value||26;
-
- for(let i=0;i<n;i++){
-  ten[i]=rollingMid(i,tl);
-  kij[i]=rollingMid(i,kl);
-  a[i]=ten[i]!==null&&kij[i]!==null?(ten[i]+kij[i])/2:null;
-  b[i]=rollingMid(i,bl);
-  ch[i]=rows[i].close;
- }
-
- let shift=(arr,offset)=>{
-  let out=[];
-  arr.forEach((v,i)=>{
-   if(v!==null)out.push({time:rows[i].time+sec()*offset,value:v});
-  });
-  return out;
- };
-
- let master=$('showIchimoku').checked;
- let cloud=$('showCloud').checked;
-
- cloudA=shift(a,dis);
- cloudB=shift(b,dis);
-
- L.tenkan.setData(master&&$('showTenkan').checked?shift(ten,0):[]);
- L.kijun.setData(master&&$('showKijun').checked?shift(kij,0):[]);
- L.spanA.setData(master&&cloud&&$('showSpanA').checked?cloudA:[]);
- L.spanB.setData(master&&cloud&&$('showSpanB').checked?cloudB:[]);
- L.chikou.setData(master&&$('showChikou').checked?shift(ch,-dis):[]);
-
- drawCloud();
-}
-
-function drawCloud(){
- if(!cloudCtx||!chartEl)return;
-
- const rect=chartEl.getBoundingClientRect();
- const w=rect.width;
- const h=rect.height;
-
- cloudCtx.clearRect(0,0,w,h);
-
- if(
-  !rows.length||
-  !$('showIchimoku').checked||
-  !$('showCloud').checked||
-  !$('showSpanA').checked||
-  !$('showSpanB').checked||
-  !cloudA.length||
-  !cloudB.length
- )return;
-
- const upColor=$('cloudUpColor').value;
- const downColor=$('cloudDownColor').value;
- const upAlpha=(+$('cloudUpOpacity').value)/100;
- const downAlpha=(+$('cloudDownOpacity').value)/100;
-
- if(upAlpha<=0&&downAlpha<=0)return;
-
- const bMap=new Map(cloudB.map(p=>[p.time,p.value]));
- const points=cloudA
-  .filter(p=>bMap.has(p.time))
-  .map(p=>({time:p.time,a:p.value,b:bMap.get(p.time)}));
-
- if(points.length<2)return;
-
- function fillPolygon(coords,color,alpha){
-  if(alpha<=0)return;
-
-  cloudCtx.beginPath();
-  cloudCtx.moveTo(coords[0][0],coords[0][1]);
-
-  for(let i=1;i<coords.length;i++){
-   cloudCtx.lineTo(coords[i][0],coords[i][1]);
-  }
-
-  cloudCtx.closePath();
-  cloudCtx.fillStyle=color;
-  cloudCtx.globalAlpha=alpha;
-  cloudCtx.fill();
-  cloudCtx.globalAlpha=1;
- }
-
- for(let i=1;i<points.length;i++){
-  const p1=points[i-1];
-  const p2=points[i];
-
-  const x1=chart.timeScale().timeToCoordinate(p1.time);
-  const x2=chart.timeScale().timeToCoordinate(p2.time);
-
-  const ya1=candles.priceToCoordinate(p1.a);
-  const yb1=candles.priceToCoordinate(p1.b);
-  const ya2=candles.priceToCoordinate(p2.a);
-  const yb2=candles.priceToCoordinate(p2.b);
-
-  if(
-   x1==null||x2==null||
-   ya1==null||yb1==null||
-   ya2==null||yb2==null
-  )continue;
-
-  const d1=p1.a-p1.b;
-  const d2=p2.a-p2.b;
-
-  const color1=d1>=0?upColor:downColor;
-  const alpha1=d1>=0?upAlpha:downAlpha;
-
-  if(d1*d2<0){
-   const t=d1/(d1-d2);
-   const crossX=x1+(x2-x1)*t;
-   const crossY=ya1+(ya2-ya1)*t;
-
-   fillPolygon([
-    [x1,ya1],
-    [crossX,crossY],
-    [x1,yb1]
-   ],color1,alpha1);
-
-   const color2=d2>=0?upColor:downColor;
-   const alpha2=d2>=0?upAlpha:downAlpha;
-
-   fillPolygon([
-    [crossX,crossY],
-    [x2,ya2],
-    [x2,yb2]
-   ],color2,alpha2);
-  }else{
-   const color=d1>=0?upColor:downColor;
-   const alpha=d1>=0?upAlpha:downAlpha;
-
-   fillPolygon([
-    [x1,ya1],
-    [x2,ya2],
-    [x2,yb2],
-    [x1,yb1]
-   ],color,alpha);
-  }
- }
-}
-
-/* 구름대 투명도 숫자 표시 및 즉시 반영 */
-function updateCloudOpacityLabels(){
- $('cloudUpOpacityValue').textContent=$('cloudUpOpacity').value+'%';
- $('cloudDownOpacityValue').textContent=$('cloudDownOpacity').value+'%';
-}
-
-['cloudUpOpacity','cloudDownOpacity'].forEach(id=>{
- $(id).addEventListener('input',()=>{
-  updateCloudOpacityLabels();
-  drawCloud();
-  scheduleSave();
- });
-});
-
-['cloudUpColor','cloudDownColor'].forEach(id=>{
- $(id).addEventListener('input',()=>{
-  drawCloud();
-  scheduleSave();
- });
-});
-
-function calculateMA(){
- let close=rows.map(r=>r.close);
- for(let i=0;i<10;i++){
-  let len=Math.floor(+$('maLen'+i).value);
-  let enabled=$('maShow'+i).checked;
-  let color=$('maColor'+i).value;
-  let width=Math.max(1,Math.min(4,+$('maWidth'+i).value||1));
-  maLines[i].applyOptions({color,lineWidth:width});
-  if(!enabled||!len||len<1){maLines[i].setData([]);continue}
-  let values=$('maType'+i).value==='EMA'?ema(close,len):sma(close,len);
-  setData(maLines[i],values);
- }
-}
-
-function calculateSupertrend(){
- let n=rows.length,len=Math.max(1,+$('atrLen').value||10),factor=+$('stFactor').value||3;
- let tr=[],atr=[],upper=[],lower=[],dir=[],out=[];
- const upColor=$('stUpColor').value;
- const downColor=$('stDownColor').value;
-
- for(let i=0;i<n;i++){
-  let pc=i?rows[i-1].close:rows[i].close;
-  tr[i]=Math.max(rows[i].high-rows[i].low,Math.abs(rows[i].high-pc),Math.abs(rows[i].low-pc));
-  if(i===len-1){atr[i]=tr.slice(0,len).reduce((a,b)=>a+b,0)/len}
-  else if(i>=len)atr[i]=(atr[i-1]*(len-1)+tr[i])/len;
-  if(atr[i]===undefined){out[i]=null;dir[i]=1;continue}
-  let mid=(rows[i].high+rows[i].low)/2,bu=mid+factor*atr[i],bl=mid-factor*atr[i];
-  if(i===len-1){upper[i]=bu;lower[i]=bl;dir[i]=1}
+function supertrend(){
+ const n=Math.max(1,num('atrLen',10)),f=num('stFactor',3),up=rgba(val('stUpColor'),opacity('stUp')),dn=rgba(val('stDownColor'),opacity('stDown'));
+ let atr=0,U,D,dir=1;
+ const data=rows.map((r,i)=>{
+  const pc=i?rows[i-1].close:r.close,tr=Math.max(r.high-r.low,Math.abs(r.high-pc),Math.abs(r.low-pc));
+  if(i<n){atr+=tr/n;if(i<n-1)return {time:r.time}}else atr=(atr*(n-1)+tr)/n;
+  const m=(r.high+r.low)/2,bu=m+f*atr,bl=m-f*atr;
+  if(i===n-1){U=bu;D=bl}
   else{
-   upper[i]=bu<upper[i-1]||rows[i-1].close>upper[i-1]?bu:upper[i-1];
-   lower[i]=bl>lower[i-1]||rows[i-1].close<lower[i-1]?bl:lower[i-1];
-   dir[i]=dir[i-1]===1?(rows[i].close>upper[i]?-1:1):(rows[i].close<lower[i]?1:-1);
+   U=bu<U||pc>U?bu:U;D=bl>D||pc<D?bl:D;
+   dir=dir===1?(r.close>U?-1:1):(r.close<D?1:-1);
   }
-  out[i]=dir[i]===-1?lower[i]:upper[i];
- }
- let arr=[];
- out.forEach((v,i)=>{if(v!==null)arr.push({time:rows[i].time,value:v,color:dir[i]===-1?upColor:downColor})});
- L.st.setData($('showST').checked?arr:[]);
+  return {time:r.time,value:dir<0?D:U,color:dir<0?up:dn};
+ });
+ L.st.setData(on('showST')?data:[]);
 }
 
-function calculateBB(){
- let close=rows.map(r=>r.close),len=Math.max(2,+$('bbLen').value||20),mult=+$('bbMult').value||2;
- let mid=sma(close,len),upper=[],lower=[];
- for(let i=0;i<close.length;i++){
-  if(i<len-1){upper.push(null);lower.push(null);continue}
-  let avg=mid[i],sum=0;
-  for(let j=i-len+1;j<=i;j++)sum+=(close[j]-avg)**2;
-  let sd=Math.sqrt(sum/len);
-  upper.push(avg+mult*sd);lower.push(avg-mult*sd);
- }
- let show=$('showBB').checked;
- setData(L.bbU,show?upper:[]);
- setData(L.bbM,show?mid:[]);
- setData(L.bbL,show?lower:[]);
-}
-
-function calculateSAR(){
- let n=rows.length,step=+$('sarStep').value||.02,max=+$('sarMax').value||.2,out=new Array(n);
- if(n<2){L.sar.setData([]);return}
- let bull=rows[1].close>=rows[0].close,af=step;
- let ep=bull?Math.max(rows[0].high,rows[1].high):Math.min(rows[0].low,rows[1].low);
- out[0]=bull?rows[0].low:rows[0].high;
- for(let i=1;i<n;i++){
+function sar(){
+ if(rows.length<2)return L.sar.setData([]);
+ const step=num('sarStep',.02),max=num('sarMax',.2);
+ let bull=rows[1].close>=rows[0].close,af=step,ep=bull?Math.max(rows[0].high,rows[1].high):Math.min(rows[0].low,rows[1].low);
+ const out=[bull?rows[0].low:rows[0].high];
+ for(let i=1;i<rows.length;i++){
+  const r=rows[i],p=rows[i-1],q=rows[i-2]||p;
   let next=out[i-1]+af*(ep-out[i-1]);
   if(bull){
-   next=Math.min(next,rows[i-1].low,i>1?rows[i-2].low:rows[i-1].low);
-   if(rows[i].low<next){bull=false;next=ep;ep=rows[i].low;af=step}
-   else if(rows[i].high>ep){ep=rows[i].high;af=Math.min(max,af+step)}
+   next=Math.min(next,p.low,q.low);
+   if(r.low<next){bull=false;next=ep;ep=r.low;af=step}else if(r.high>ep){ep=r.high;af=Math.min(max,af+step)}
   }else{
-   next=Math.max(next,rows[i-1].high,i>1?rows[i-2].high:rows[i-1].high);
-   if(rows[i].high>next){bull=true;next=ep;ep=rows[i].high;af=step}
-   else if(rows[i].low<ep){ep=rows[i].low;af=Math.min(max,af+step)}
+   next=Math.max(next,p.high,q.high);
+   if(r.high>next){bull=true;next=ep;ep=r.high;af=step}else if(r.low<ep){ep=r.low;af=Math.min(max,af+step)}
   }
-  out[i]=next;
+  out.push(next);
  }
- setData(L.sar,$('showSAR').checked?out:[]);
+ set(L.sar,out,on('showSAR'));
 }
 
-function calculateRSI(){
- let len=Math.max(1,+$('rsiLen').value||15),n=rows.length;
- if(n<=len){rsiValues=new Array(n).fill(null);$('rsiTop').textContent='RSI: -';return}
- let gain=0,loss=0;
- for(let i=1;i<=len;i++){let d=rows[i].close-rows[i-1].close;gain+=Math.max(0,d);loss+=Math.max(0,-d)}
- let ag=gain/len,al=loss/len,values=new Array(n).fill(null);
- values[len]=al===0?100:100-100/(1+ag/al);
- for(let i=len+1;i<n;i++){
-  let d=rows[i].close-rows[i-1].close;
-  ag=(ag*(len-1)+Math.max(0,d))/len;
-  al=(al*(len-1)+Math.max(0,-d))/len;
-  values[i]=al===0?100:100-100/(1+ag/al);
- }
- rsiValues=values;
- let last=values[n-1];
- $('rsiTop').style.display=$('showRSI').checked?'block':'none';
- $('rsiTop').textContent='RSI: '+(last===null?'-':last.toFixed(2));
- setData(rsiLine,$('showRSI').checked?values:[]);
-}
-
-function calculateMACD(){
- let close=rows.map(r=>r.close),fast=ema(close,+$('macdFast').value||12),slow=ema(close,+$('macdSlow').value||26);
- let macd=close.map((_,i)=>fast[i]===null||slow[i]===null?null:fast[i]-slow[i]);
- let valid=macd.map(v=>v===null?0:v);
- let sig=ema(valid,+$('macdSignal').value||9).map((v,i)=>macd[i]===null?null:v);
- setData(macdLine,$('showMACD').checked?macd:[]);
- setData(signalLine,$('showMACD').checked?sig:[]);
-}
-
-function calculateKDJ(){
- let len=Math.max(1,+$('kdjLen').value||9),k=50,d=50,ks=[],ds=[],js=[];
- for(let i=0;i<rows.length;i++){
-  let high=-Infinity,low=Infinity;
-  if(i>=len-1){
-   for(let j=i-len+1;j<=i;j++){high=Math.max(high,rows[j].high);low=Math.min(low,rows[j].low)}
-   let rsv=high===low?50:(rows[i].close-low)/(high-low)*100;
-   k=(2*k+rsv)/3;d=(2*d+k)/3;
-   ks.push(k);ds.push(d);js.push(3*k-2*d);
-  }else{ks.push(null);ds.push(null);js.push(null)}
- }
- setData(kLine,$('showKDJ').checked?ks:[]);
- setData(dLine,$('showKDJ').checked?ds:[]);
- setData(jLine,$('showKDJ').checked?js:[]);
-}
-
-function calculateOBV(){
- let v=0,out=[];
- for(let i=0;i<rows.length;i++){
-  if(i){if(rows[i].close>rows[i-1].close)v+=rows[i].volume;else if(rows[i].close<rows[i-1].close)v-=rows[i].volume}
-  out.push(v);
- }
- setData(obvLine,$('showOBV').checked?out:[]);
-}
-
-async function calculateOI(){
- if(!$('showOI').checked||state.market!=='futures'){oiLine.setData([]);return}
- try{
-  let url='https://fapi.binance.com/futures/data/openInterestHist?symbol='+state.symbol+'&period='+state.interval+'&limit=500';
-  let res=await fetch(url);if(!res.ok)throw Error('OI API '+res.status);
-  let data=await res.json();
-  let arr=data.map(x=>({time:localTime(+x.timestamp),value:+x.sumOpenInterest})).filter(x=>Number.isFinite(x.value));
-  oiLine.setData(arr);
- }catch(e){console.warn('OI 로딩 실패',e);oiLine.setData([])}
-}
-
-function updateIndicators(){
+function update(){
  if(!rows.length)return;
- applyLineWidths();
- calculateIchimoku();calculateMA();calculateSupertrend();
- calculateBB();calculateSAR();calculateRSI();
- calculateMACD();calculateKDJ();calculateOBV();calculateOI();
+ applyStyles();
+ const close=rows.map(r=>r.close);
+ ichimoku();supertrend();sar();
+ for(let i=0;i<10;i++){const n=Math.floor(+val('maLen'+i));set(L['ma'+i],n>0?(val('maType'+i)==='EMA'?ema:sma)(close,n):[],on('maShow'+i))}
+
+ const bn=Math.max(2,num('bbLen',20)),bm=num('bbMult',2),basis=sma(close,bn);
+ const sd=basis.map((m,i)=>m==null?null:Math.sqrt(close.slice(i-bn+1,i+1).reduce((s,v)=>s+(v-m)**2,0)/bn));
+ [1,0,-1].forEach((s,j)=>set(L[BB[j][0]],basis.map((m,i)=>m==null?null:m+s*bm*sd[i]),on('showBB')));
+
+ const rn=Math.max(1,num('rsiLen',15));let g=0,l=0;
+ rsi=close.map((v,i)=>{
+  if(!i)return null;
+  const d=v-close[i-1],up=Math.max(0,d),down=Math.max(0,-d);
+  if(i<=rn){g+=up/rn;l+=down/rn;if(i<rn)return null}else{g=(g*(rn-1)+up)/rn;l=(l*(rn-1)+down)/rn}
+  return l?100-100/(1+g/l):100;
+ });
+ set(L.rsi,rsi,on('showRSI'));showRSI(rows.length-1);
+
+ redraw();
 }
 
-function updateVolume(){
- volume.setData(rows.map(r=>({time:r.time,value:r.volume,color:r.close>=r.open?'#22c55e88':'#ef444488'})));
-}
 
-function closeSocket(){
- if(socket){socket.onclose=null;socket.close();socket=null}
+/* ===== 데이터 ===== */
+const localTime=ms=>Math.floor(ms/1000)-new Date(ms).getTimezoneOffset()*60;
+const bar=(t,o,h,l,c,v)=>({time:localTime(+t),openTime:+t,open:+o,high:+h,low:+l,close:+c,volume:+v});
+const vol=r=>({time:r.time,value:r.volume,color:r.close>=r.open?'#22c55e88':'#ef444488'});
+const fmt=v=>v.toLocaleString('en-US',{maximumFractionDigits:v>=100?2:v>=1?4:7});
+const status=(t,c='')=>{$('status').textContent=t;$('status').className=c};
+function showPrice(r){
+ $('price').textContent=fmt(r.close);$('price').style.color=r.close>=r.open?'#22c55e':'#ef4444';
+ $('ohlc').textContent=`시 ${fmt(r.open)} 고 ${fmt(r.high)} 저 ${fmt(r.low)} 종 ${fmt(r.close)}`;
 }
-
-function openSocket(id){
- let ws=new WebSocket(API[state.market].ws+state.symbol.toLowerCase()+'@kline_'+state.interval);
- socket=ws;
- ws.onopen=()=>{if(id===requestId)setStatus('실시간 연결','live')};
- ws.onmessage=e=>{
-  if(id!==requestId)return;
-  let k=JSON.parse(e.data).k;
-  let r={time:localTime(+k.t),openTime:+k.t,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
-  let last=rows[rows.length-1];
-  if(last&&last.time===r.time)rows[rows.length-1]=r;else rows.push(r);
-  candles.update({time:r.time,open:r.open,high:r.high,low:r.low,close:r.close});
-  volume.update({time:r.time,value:r.volume,color:r.close>=r.open?'#22c55e88':'#ef444488'});
-  showPrice(r);updateIndicators();
- };
- ws.onerror=()=>{if(id===requestId)setStatus('실시간 연결 오류','error')};
- ws.onclose=()=>{if(id===requestId){setStatus('재연결 중...');setTimeout(()=>{if(id===requestId)openSocket(id)},3000)}};
+function showRSI(i){
+ $('rsiTop').hidden=!on('showRSI');
+ $('rsiTop').textContent='RSI: '+(rsi[i]==null?'-':rsi[i].toFixed(2));
 }
+async function klines(end){
+ const res=await fetch(`${API[state.market].rest}?symbol=${state.symbol}&interval=${state.interval}&limit=1000${end?'&endTime='+end:''}`);
+ if(!res.ok)throw Error('HTTP '+res.status);
+ return (await res.json()).map(k=>bar(...k.slice(0,6)));
+}
+function setCandles(){candles.setData(rows);volume.setData(rows.map(vol))}
 
 async function load(){
- let id=++requestId;closeSocket();olderBusy=false;moreHistory=true;setStatus('데이터 로딩 중...');
+ const id=++reqId;
+ if(socket){socket.onclose=null;socket.close()}
+ loadingOld=true;status('데이터 로딩 중...');
  try{
-  let url=API[state.market].rest+'?symbol='+state.symbol+'&interval='+state.interval+'&limit=1000';
-  let res=await fetch(url);if(!res.ok)throw Error('HTTP '+res.status);
-  let data=await res.json();if(id!==requestId)return;
-  rows=data.map(k=>({time:localTime(+k[0]),openTime:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
-  candles.setData(rows.map(r=>({time:r.time,open:r.open,high:r.high,low:r.low,close:r.close})));
-  updateVolume();updateIndicators();chart.timeScale().fitContent();pane.timeScale().fitContent();
-  if(rows.length)showPrice(rows[rows.length-1]);
-  moreHistory=data.length===1000;openSocket(id);
-  refreshDrawingPriceLines();
-  drawAll();
-  drawCloud();
- }catch(e){if(id===requestId){console.error(e);setStatus('차트 데이터 로딩 실패','error')}}
+  const data=await klines();
+  if(id!==reqId)return;
+  rows=data;hasMore=data.length===1000;
+  setCandles();update();ts.fitContent();showPrice(rows.at(-1));
+  loadingOld=false;connect(id);
+ }catch(e){if(id===reqId){console.error(e);status('차트 데이터 로딩 실패','error')}}
 }
-
-async function loadOlder(){
- if(olderBusy||!moreHistory||!rows.length)return;
- let range=chart.timeScale().getVisibleLogicalRange();
- if(!range||range.from>60)return;
- olderBusy=true;let id=requestId,old=rows[0];
- try{
-  let url=API[state.market].rest+'?symbol='+state.symbol+'&interval='+state.interval+'&endTime='+(old.openTime-1)+'&limit=1000';
-  let res=await fetch(url);if(!res.ok)throw Error('history');
-  let data=await res.json();if(id!==requestId)return;
-  let older=data.map(k=>({time:localTime(+k[0]),openTime:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]})).filter(r=>r.time<old.time);
-  if(!older.length){moreHistory=false;olderBusy=false;return}
-  let prev=chart.timeScale().getVisibleLogicalRange();
-  rows=older.concat(rows);
-  candles.setData(rows.map(r=>({time:r.time,open:r.open,high:r.high,low:r.low,close:r.close})));
-  updateVolume();updateIndicators();
-  if(prev)chart.timeScale().setVisibleLogicalRange({from:prev.from+older.length,to:prev.to+older.length});
-  moreHistory=data.length===1000;olderBusy=false;
-  drawAll();
-  drawCloud();
- }catch(e){olderBusy=false;console.warn(e)}
-}
-
-chart.timeScale().subscribeVisibleLogicalRangeChange(range=>{
- loadOlder();drawAll();drawCloud();
- if(syncingRange)return;
- syncingRange=true;
- try{if(range)pane.timeScale().setVisibleLogicalRange(range)}catch(e){}
- syncingRange=false;
-});
-pane.timeScale().subscribeVisibleLogicalRangeChange(range=>{
- if(syncingRange)return;
- syncingRange=true;
- try{if(range)chart.timeScale().setVisibleLogicalRange(range)}catch(e){}
- syncingRange=false;
-});
-chart.timeScale().subscribeVisibleTimeRangeChange(()=>{
- drawAll();
- drawCloud();
-});
-chart.subscribeCrosshairMove(p=>{
- if(!p.time){if(rows.length)showPrice(rows[rows.length-1]);return}
- let i=rows.findIndex(x=>x.time===p.time),r=i>=0?rows[i]:null;
- if(r)showPrice(r);
- if($('showRSI').checked){
-  let v=i>=0?rsiValues[i]:null;
-  $('rsiTop').textContent='RSI: '+(v==null?'-':v.toFixed(2));
- }
-});
-
-$('symbolSelect').onchange=e=>{state.symbol=e.target.value;load();scheduleSave()};
-$('intervalSelect').onchange=e=>{state.interval=e.target.value;load();scheduleSave()};
-$('marketGroup').onclick=e=>{
- let b=e.target.closest('button[data-market]');if(!b)return;
- state.market=b.dataset.market;
- [...$('marketGroup').children].forEach(x=>x.classList.toggle('active',x===b));
- load();scheduleSave();
-};
-
-$('indicatorBtn').onclick=()=>$('indicatorPanel').classList.toggle('open');
-$('closePanel').onclick=()=>$('indicatorPanel').classList.remove('open');
-$('indicatorPanel').addEventListener('change',()=>{
- updateIndicators();
- drawCloud();
- scheduleSave();
-});
-$('resetBtn').onclick=()=>location.reload();
-
-/* 드로잉 캔버스와 구름대 캔버스 크기 조절 */
-function resizeCanvas(){
- let r=chartEl.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
-
- canvas.width=Math.round(r.width*dpr);
- canvas.height=Math.round(r.height*dpr);
- canvas.style.width=r.width+'px';
- canvas.style.height=r.height+'px';
- ctx.setTransform(dpr,0,0,dpr,0,0);
-
- cloudCanvas.width=Math.round(r.width*dpr);
- cloudCanvas.height=Math.round(r.height*dpr);
- cloudCanvas.style.width=r.width+'px';
- cloudCanvas.style.height=r.height+'px';
- cloudCtx.setTransform(dpr,0,0,dpr,0,0);
-
- drawCloud();
- drawAll();
-}
-new ResizeObserver(resizeCanvas).observe(chartEl);
-
-function pointFor(d){
- let time=d.time!==undefined?d.time:d.a.time;
- let price=d.price!==undefined?d.price:d.a.price;
- return {x:chart.timeScale().timeToCoordinate(time),y:candles.priceToCoordinate(price)};
-}
-function pointForAnchor(p){
- if(!p)return null;
- return {
-  x:chart.timeScale().timeToCoordinate(p.time),
-  y:candles.priceToCoordinate(p.price)
+function connect(id){
+ socket=new WebSocket(`${API[state.market].ws}${state.symbol.toLowerCase()}@kline_${state.interval}`);
+ socket.onopen=()=>status('실시간 연결','live');
+ socket.onmessage=e=>{
+  const k=JSON.parse(e.data).k;
+  if(id!==reqId||!k)return;
+  const r=bar(k.t,k.o,k.h,k.l,k.c,k.v);
+  if(rows.at(-1).time===r.time)rows[rows.length-1]=r;else rows.push(r);
+  candles.update(r);volume.update(vol(r));showPrice(r);
+  if(!timer)timer=setTimeout(()=>{timer=0;update()},500);
  };
+ socket.onerror=()=>status('실시간 연결 오류','error');
+ socket.onclose=()=>{status('재연결 중...');setTimeout(()=>{if(id===reqId)connect(id)},3000)};
 }
-
-function segmentDistance(px,py,ax,ay,bx,by){
- let dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)):0;
- return Math.hypot(px-ax-t*dx,py-ay-t*dy);
-}
-
-function hitDrawing(d,x,y){
- let a=pointFor(d);
- if(a.x==null||a.y==null)return false;
- if(d.type==='text'){
-  ctx.save();ctx.font=(d.fontSize||14)+'px Arial';
-  let w=ctx.measureText(d.text||'텍스트').width;ctx.restore();
-  return x>=a.x-5&&x<=a.x+w+5&&y>=a.y-(d.fontSize||14)-5&&y<=a.y+6;
- }
- if(d.type==='vertical')return Math.abs(x-a.x)<8;
- if(d.type==='horizontal')return Math.abs(y-a.y)<8;
- if(d.type==='ray')return x>=a.x-8&&Math.abs(y-a.y)<8;
- if(d.b){
-  let z=pointForAnchor(d.b);
-  return z&&z.x!=null&&z.y!=null&&segmentDistance(x,y,a.x,a.y,z.x,z.y)<9;
- }
- return Math.hypot(x-a.x,y-a.y)<9;
-}
-
-function hitEndpoint(d,x,y){
- if(!d||!d.a)return null;
- let a=pointForAnchor(d.a);
- if(!a||a.x==null||a.y==null)return null;
- if(Math.hypot(x-a.x,y-a.y)<=10)return 'a';
- if(d.b){
-  let b=pointForAnchor(d.b);
-  if(b&&b.x!=null&&b.y!=null&&Math.hypot(x-b.x,y-b.y)<=10)return 'b';
- }
- return null;
-}
-
-function drawHandle(x,y){
- ctx.save();
- ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);
- ctx.fillStyle='#ffffff';ctx.fill();
- ctx.lineWidth=2;ctx.strokeStyle='#3b82f6';ctx.stroke();
- ctx.restore();
-}
-
-function refreshDrawingPriceLines(){
- for(const line of drawingPriceLines.values()){
-  try{candles.removePriceLine(line)}catch(e){}
- }
- drawingPriceLines.clear();
-
- if(drawHidden)return;
-
- drawings.forEach(d=>{
-  if(d.locked===undefined)d.locked=false;
-  if(d.type!=='horizontal'&&d.type!=='ray')return;
-  if(!d.a||!Number.isFinite(Number(d.a.price)))return;
-
-  try{
-   const priceLine=candles.createPriceLine({
-    price:Number(d.a.price),
-    color:d.color||'#facc15',
-    lineWidth:1,
-    lineStyle:LightweightCharts.LineStyle.Solid,
-    axisLabelVisible:true,
-    title:''
-   });
-   drawingPriceLines.set(d.id,priceLine);
-  }catch(e){console.warn('가격축 표시 실패',e)}
- });
-}
-
-function drawMeasureLabel(x,y,q){
- ctx.save();
- ctx.font='21px Arial';
- ctx.fillStyle='#ffffff';
- ctx.textAlign='center';
- ctx.textBaseline='middle';
- ctx.shadowColor='#000000';
- ctx.shadowBlur=3;
- ctx.fillText((q>=0?'+':'')+q.toFixed(2)+'%',x,y);
- ctx.restore();
-}
-
-function drawAll(){
- if(!ctx)return;
- let r=chartEl.getBoundingClientRect(),w=r.width,h=r.height;
- ctx.clearRect(0,0,w,h);
- if(drawHidden)return;
-
- drawings.forEach(d=>{
-  let a=pointFor(d),b=d.b?pointForAnchor(d.b):null;
-  if(a.x==null||a.y==null)return;
-
-  ctx.save();
-  ctx.strokeStyle=d.color||'#facc15';
-  ctx.fillStyle=d.color||'#facc15';
-  ctx.lineWidth=1;
-
-  if(d.type==='vertical'){
-   ctx.beginPath();ctx.moveTo(a.x,0);ctx.lineTo(a.x,h);ctx.stroke();
-  }
-  else if(d.type==='horizontal'){
- ctx.beginPath();
- ctx.moveTo(0,a.y);
- ctx.lineTo(w,a.y);
- ctx.stroke();
-}
-else if(d.type==='ray'){
- ctx.beginPath();
- ctx.moveTo(a.x,a.y);
- ctx.lineTo(w,a.y);
- ctx.stroke();
-}
-  }
-  else if(b&&b.x!=null&&b.y!=null){
-   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-
-   if(d.type==='measure'){
-    let q=(d.b.price-d.a.price)/d.a.price*100;
-    drawMeasureLabel((a.x+b.x)/2,(a.y+b.y)/2-8,q);
-   }
-  }
-
-  if(d.type==='text'){
-   ctx.font=(d.fontSize||14)+'px Arial';
-   ctx.fillText(d.text||'텍스트',a.x,a.y);
-  }
-
-  ctx.beginPath();
-  ctx.arc(a.x,a.y,d.id===selectedDrawing?4:2.5,0,Math.PI*2);
-  ctx.fill();
-
-  if(b&&b.x!=null&&b.y!=null){
-   ctx.beginPath();ctx.arc(b.x,b.y,3,0,Math.PI*2);ctx.fill();
-  }
-
-  if(d.id===selectedDrawing&&!d.locked&&!allLocked){
-   drawHandle(a.x,a.y);
-   if(b&&b.x!=null&&b.y!=null)drawHandle(b.x,b.y);
-  }
-  ctx.restore();
- });
-
- if(drawStart&&previewPoint){
-  let a=pointForAnchor(drawStart),b=pointForAnchor(previewPoint);
-  if(a&&b&&a.x!=null&&a.y!=null&&b.x!=null&&b.y!=null){
-   ctx.save();
-   ctx.strokeStyle=$('drawTextColor').value;
-   ctx.lineWidth=1;
-   ctx.setLineDash([5,4]);
-   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-   ctx.setLineDash([]);
-
-   if(currentTool==='measure'){
-    let q=(previewPoint.price-drawStart.price)/drawStart.price*100;
-    drawMeasureLabel((a.x+b.x)/2,(a.y+b.y)/2-8,q);
-   }
-   ctx.restore();
-  }
- }
-}
-
-function nearestRow(t){
- if(!rows.length)return null;
- let lo=0,hi=rows.length-1;
- while(lo<hi){
-  let m=(lo+hi)>>1;
-  if(rows[m].time<t)lo=m+1;else hi=m;
- }
- if(lo>0&&Math.abs(rows[lo-1].time-t)<Math.abs(rows[lo].time-t))lo--;
- return rows[lo];
-}
-
-function snapPoint(x,y){
- let time=chart.timeScale().coordinateToTime(x);
- let price=candles.coordinateToPrice(y);
- if(time==null||price==null)return null;
-
- if(magnet&&rows.length){
-  let r=nearestRow(time);
-  if(!r)return null;
-  let candidates=[
-   {price:r.open,name:'시가'},
-   {price:r.high,name:'고가'},
-   {price:r.low,name:'저가'},
-   {price:r.close,name:'종가'}
-  ];
-  let best=null,bestDistance=Infinity;
-  candidates.forEach(item=>{
-   let py=candles.priceToCoordinate(item.price);
-   if(py==null)return;
-   let distance=Math.abs(py-y);
-   if(distance<bestDistance){bestDistance=distance;best=item}
-  });
-  if(best){time=r.time;price=best.price}
- }
- return {time,price};
-}
-
-function syncSelectedControls(){
- let d=drawings.find(x=>x.id===selectedDrawing);
- let locked=!d||!!d.locked||allLocked;
- $('lockSelectedBtn').textContent=d?(d.locked?'선택 잠금 해제':'선택 잠금'):'선택 잠금';
- $('lockSelectedBtn').disabled=!d||allLocked;
- $('editTextBtn').disabled=!d||d.type!=='text'||locked;
- $('deleteDrawBtn').disabled=!d||locked;
-
- if(d&&d.type==='text'){
-  $('drawTextColor').value=d.color||'#facc15';
-  $('drawTextSize').value=d.fontSize||14;
- }
-}
-
-function setTool(t){
- currentTool=t;
- drawStart=null;
- previewPoint=null;
- dragState=null;
-
- document.querySelectorAll('[data-tool]').forEach(b=>{
-  b.classList.toggle('active',b.dataset.tool===t);
- });
-
- canvas.classList.toggle('enabled',t!=='none');
- canvas.classList.toggle('selecting',t==='none');
-
- if(t!=='none')selectedDrawing=null;
- renderDrawingList();
- syncSelectedControls();
- drawAll();
-}
-
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
-$('drawBtn').onclick=()=>setTool(currentTool==='none'?'trend':'none');
-
-$('magnetBtn').onclick=()=>{
- magnet=!magnet;
- $('magnetBtn').textContent='자석 '+(magnet?'ON':'OFF');
-};
-
-$('hideDrawingsBtn').onclick=()=>{
- drawHidden=!drawHidden;
- $('hideDrawingsBtn').textContent=drawHidden?'전체 표시':'전체 숨김';
- refreshDrawingPriceLines();
- drawAll();
- scheduleSave();
-};
-
-$('lockDrawingsBtn').onclick=()=>{
- allLocked=!allLocked;
- $('lockDrawingsBtn').textContent=allLocked?'전체 잠금 해제':'전체 잠금';
- if(allLocked)dragState=null;
- renderDrawingList();
- syncSelectedControls();
- drawAll();
- scheduleSave();
-};
-
-$('lockSelectedBtn').onclick=()=>{
- let d=drawings.find(x=>x.id===selectedDrawing);
- if(!d||allLocked)return;
- d.locked=!d.locked;
- dragState=null;
- renderDrawingList();
- syncSelectedControls();
- drawAll();
- scheduleSave();
-};
-
-$('deleteDrawBtn').onclick=()=>{
- let d=drawings.find(x=>x.id===selectedDrawing);
- if(!d)return;
- if(d.locked||allLocked){
-  alert('잠금된 드로잉은 삭제할 수 없습니다. 먼저 잠금을 해제하세요.');
-  return;
- }
- drawings=drawings.filter(x=>x.id!==selectedDrawing);
- selectedDrawing=null;
- renderDrawingList();
- syncSelectedControls();
- refreshDrawingPriceLines();
- drawAll();
- scheduleSave();
-};
-
-$('editTextBtn').onclick=()=>{
- let d=drawings.find(x=>x.id===selectedDrawing);
- if(!d||d.type!=='text')return;
- if(d.locked||allLocked){
-  alert('잠금된 텍스트는 수정할 수 없습니다. 먼저 잠금을 해제하세요.');
-  return;
- }
- let value=prompt('텍스트 내용을 수정하세요.',d.text||'');
- if(value===null)return;
- d.text=value;
- d.color=$('drawTextColor').value;
- d.fontSize=Math.max(8,Math.min(48,+$('drawTextSize').value||14));
- renderDrawingList();
- drawAll();
- scheduleSave();
-};
-
-function updateSelectedTextStyle(){
- let d=drawings.find(x=>x.id===selectedDrawing);
- if(!d||d.type!=='text'||d.locked||allLocked)return;
- d.color=$('drawTextColor').value;
- d.fontSize=Math.max(8,Math.min(48,+$('drawTextSize').value||14));
- drawAll();
- scheduleSave();
-}
-$('drawTextColor').addEventListener('input',updateSelectedTextStyle);
-$('drawTextSize').addEventListener('change',updateSelectedTextStyle);
-
-function moveDrawing(d,o,dx,dy){
- let t=chart.timeScale().coordinateToTime(o.ax+dx);
- let p=candles.coordinateToPrice(o.ay+dy);
- if(t==null||p==null)return;
- let dt=t-o.a.time,dp=p-o.a.price;
- d.a={time:o.a.time+dt,price:o.a.price+dp};
- if(o.b)d.b={time:o.b.time+dt,price:o.b.price+dp};
-}
-
-function moveEndpoint(d,part,x,y){
- let p=snapPoint(x,y);
- if(!p)return;
- if(part==='a')d.a={time:p.time,price:p.price};
- else if(part==='b'&&d.b)d.b={time:p.time,price:p.price};
- if(d.type==='horizontal'||d.type==='ray')refreshDrawingPriceLines();
-}
-
-chartEl.addEventListener('pointerdown',e=>{
- if(currentTool!=='none')return;
- if(drawHidden)return;
-
- let r=canvas.getBoundingClientRect();
- let x=e.clientX-r.left,y=e.clientY-r.top;
-
- if(allLocked){
-  selectedDrawing=null;
-  renderDrawingList();
-  syncSelectedControls();
-  drawAll();
-  return;
- }
-
- let hit=null,handle=null;
-
- if(selectedDrawing!==null){
-  let selected=drawings.find(d=>d.id===selectedDrawing);
-  if(selected&&!selected.locked){
-   handle=hitEndpoint(selected,x,y);
-   if(handle)hit=selected;
-  }
- }
-
- if(!hit){
-  for(let i=drawings.length-1;i>=0;i--){
-   if(hitDrawing(drawings[i],x,y)){hit=drawings[i];break}
-  }
- }
-
- if(!hit){
-  selectedDrawing=null;
-  renderDrawingList();
-  syncSelectedControls();
-  drawAll();
-  return;
- }
-
- selectedDrawing=hit.id;
-
- if(!hit.locked){
-  if(!handle)handle=hitEndpoint(hit,x,y);
-  let a=pointForAnchor(hit.a);
-  let b=hit.b?pointForAnchor(hit.b):null;
-
-  if(handle){
-   dragState={id:hit.id,mode:'endpoint',part:handle};
-  }else{
-   dragState={
-    id:hit.id,
-    mode:'body',
-    x,y,
-    original:{
-     a:{...hit.a},
-     b:hit.b?{...hit.b}:null,
-     ax:a.x,
-     ay:a.y
-    }
-   };
-  }
-  chartEl.setPointerCapture(e.pointerId);
- }
-
- e.preventDefault();
- e.stopImmediatePropagation();
- renderDrawingList();
- syncSelectedControls();
- drawAll();
-},true);
-
-chartEl.addEventListener('pointermove',e=>{
- if(!dragState||currentTool!=='none')return;
- let r=canvas.getBoundingClientRect();
- let x=e.clientX-r.left,y=e.clientY-r.top;
- let d=drawings.find(z=>z.id===dragState.id);
- if(!d||d.locked||allLocked)return;
-
- if(dragState.mode==='endpoint'){
-  moveEndpoint(d,dragState.part,x,y);
- }else if(dragState.mode==='body'){
-  moveDrawing(d,dragState.original,x-dragState.x,y-dragState.y);
-  if(d.type==='horizontal'||d.type==='ray')refreshDrawingPriceLines();
- }
-
- e.preventDefault();
- e.stopImmediatePropagation();
- drawAll();
-},true);
-
-function finishSelectionDrag(e){
- if(!dragState)return;
- dragState=null;
+async function loadOlder(){
+ const r=ts.getVisibleLogicalRange();
+ if(loadingOld||!hasMore||!rows.length||!r||r.from>60)return;
+ loadingOld=true;const id=reqId;
  try{
-  if(chartEl.hasPointerCapture(e.pointerId))chartEl.releasePointerCapture(e.pointerId);
- }catch(err){}
- e.preventDefault();
- e.stopImmediatePropagation();
- renderDrawingList();
- syncSelectedControls();
- refreshDrawingPriceLines();
- drawAll();
- scheduleSave();
+  const older=(await klines(rows[0].openTime-1)).filter(x=>x.time<rows[0].time);
+  if(id!==reqId)return;
+  const view=ts.getVisibleLogicalRange();
+  rows=older.concat(rows);hasMore=older.length===1000;
+  setCandles();update();
+  ts.setVisibleLogicalRange({from:view.from+older.length,to:view.to+older.length});
+ }catch(e){console.warn(e)}
+ if(id===reqId)loadingOld=false;
 }
-chartEl.addEventListener('pointerup',finishSelectionDrag,true);
-chartEl.addEventListener('pointercancel',finishSelectionDrag,true);
 
-canvas.addEventListener('pointerdown',e=>{
- if(currentTool==='none'||allLocked)return;
- let r=canvas.getBoundingClientRect();
- let x=e.clientX-r.left,y=e.clientY-r.top;
- let p=snapPoint(x,y);
- if(!p)return;
-
- if(currentTool==='text'){
-  let text=prompt('표시할 텍스트를 입력하세요');
-  if(text){
-   drawings.push({
-    id:Date.now(),type:'text',a:p,text,
-    color:$('drawTextColor').value,
-    fontSize:Math.max(8,Math.min(48,+$('drawTextSize').value||14)),
-    locked:false
-   });
-   selectedDrawing=drawings[drawings.length-1].id;
-  }
-  renderDrawingList();
-  syncSelectedControls();
-  drawAll();
-  scheduleSave();
-  return;
- }
-
- if(['vertical','horizontal','ray'].includes(currentTool)){
-  let d={
-   id:Date.now(),type:currentTool,a:p,
-   color:$('drawTextColor').value,locked:false
-  };
-  drawings.push(d);
-  selectedDrawing=d.id;
-  renderDrawingList();
-  syncSelectedControls();
-  refreshDrawingPriceLines();
-  drawAll();
-  scheduleSave();
-  return;
- }
-
- drawStart=p;
- previewPoint=p;
- canvas.setPointerCapture(e.pointerId);
- drawAll();
-});
-
-canvas.addEventListener('pointermove',e=>{
- let r=canvas.getBoundingClientRect();
- let x=e.clientX-r.left,y=e.clientY-r.top;
- if(drawStart){
-  let p=snapPoint(x,y);
-  if(p)previewPoint=p;
-  drawAll();
- }
-});
-
-function endPointer(e){
- if(!drawStart)return;
- let r=canvas.getBoundingClientRect();
- let p=snapPoint(e.clientX-r.left,e.clientY-r.top);
-
- if(currentTool==='measure'){
-  drawStart=null;
-  previewPoint=null;
-  drawAll();
-  return;
- }
-
- if(p){
-  let d={
-   id:Date.now(),type:currentTool,
-   a:drawStart,b:p,
-   color:$('drawTextColor').value,
-   locked:false
-  };
-  drawings.push(d);
-  selectedDrawing=d.id;
-  renderDrawingList();
-  syncSelectedControls();
-  scheduleSave();
- }
- drawStart=null;
- previewPoint=null;
- drawAll();
+/* ===== 좌표 변환 (다른 시간봉에서도 그림 유지) ===== */
+function indexOf(t){
+ const n=rows.length-1,s=SECONDS[state.interval];
+ if(t<=rows[0].time)return (t-rows[0].time)/s;
+ if(t>=rows[n].time)return n+(t-rows[n].time)/s;
+ let a=0,b=n;
+ while(b-a>1){const m=(a+b)>>1;if(rows[m].time<=t)a=m;else b=m}
+ return a+(t-rows[a].time)/(rows[b].time-rows[a].time);
 }
-canvas.addEventListener('pointerup',endPointer);
-canvas.addEventListener('pointercancel',()=>{
- drawStart=null;previewPoint=null;drawAll();
-});
+function timeAt(i){
+ const n=rows.length-1,s=SECONDS[state.interval];
+ if(i<=0)return rows[0].time+i*s;
+ if(i>=n)return rows[n].time+(i-n)*s;
+ const a=Math.floor(i);
+ return rows[a].time+(i-a)*(rows[a+1].time-rows[a].time);
+}
+function X(t){
+ const i=indexOf(t),a=Math.floor(i),x=ts.logicalToCoordinate(a),y=ts.logicalToCoordinate(a+1);
+ return x==null||y==null?null:x+(y-x)*(i-a);
+}
+const Y=p=>candles.priceToCoordinate(p);
+const xy=p=>{if(!p||!rows.length)return null;const x=X(p.time),y=Y(p.price);return x==null||y==null?null:{x,y}};
+const mouse=e=>{const r=$('chart').getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+function snap({x,y}){
+ let i=ts.coordinateToLogical(x),price=candles.coordinateToPrice(y);
+ if(i==null||price==null||!rows.length)return null;
+ if(!magnet)return {time:timeAt(i),price};
+ const r=rows[clamp(Math.round(i),0,rows.length-1)];
+ price=[r.open,r.high,r.low,r.close].reduce((a,b)=>Math.abs(Y(b)-y)<Math.abs(Y(a)-y)?b:a);
+ return {time:r.time,price};
+}
 
-function renderDrawingList(){
- let el=$('drawingList');
- el.innerHTML='';
-
- drawings.forEach(d=>{
-  let row=document.createElement('div');
-  row.className='draw-item';
-
-  let name=document.createElement('span');
-  name.textContent=(d.type==='text'?(d.text||'텍스트'):d.type)+' #'+d.id;
-
-  let lock=document.createElement('button');
-  lock.textContent=d.locked?'잠금 해제':'잠금';
-  lock.onclick=()=>{
-   d.locked=!d.locked;
-   if(d.locked&&selectedDrawing===d.id)dragState=null;
-   renderDrawingList();
-   syncSelectedControls();
-   drawAll();
-   scheduleSave();
-  };
-
-  let del=document.createElement('button');
-  del.textContent='삭제';
-  del.disabled=!!d.locked||allLocked;
-  del.onclick=()=>{
-   if(d.locked||allLocked){
-    alert('잠금된 드로잉은 삭제할 수 없습니다. 먼저 잠금을 해제하세요.');
-    return;
+/* ===== 구름대와 드로잉 그리기 ===== */
+function prepare(canvas){
+ const d=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight,c=canvas.getContext('2d');
+ if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
+ c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
+ return [c,w,h];
+}
+function poly(c,color,pts){c.fillStyle=color;c.beginPath();pts.forEach(p=>c.lineTo(...p));c.closePath();c.fill()}
+function drawCloud(){
+ const [c]=prepare($('cloud'));
+ const up=rgba(val('cloudUpColor'),+val('cloudUpOpacity')),dn=rgba(val('cloudDownColor'),+val('cloudDownOpacity'));
+ for(let i=1;i<cloudPts.length;i++){
+  const p=cloudPts[i-1],q=cloudPts[i],x1=ts.timeToCoordinate(p.time),x2=ts.timeToCoordinate(q.time);
+  const a1=Y(p.a),b1=Y(p.b),a2=Y(q.a),b2=Y(q.b);
+  if([x1,x2,a1,b1,a2,b2].includes(null))continue;
+  const d1=p.a-p.b,d2=q.a-q.b,color=d=>d>=0?up:dn;
+  if(d1*d2<0){
+   const t=d1/(d1-d2),x=x1+(x2-x1)*t,y=a1+(a2-a1)*t;
+   poly(c,color(d1),[[x1,a1],[x,y],[x1,b1]]);poly(c,color(d2),[[x,y],[x2,a2],[x2,b2]]);
+  }else poly(c,color(d1||d2),[[x1,a1],[x2,a2],[x2,b2],[x1,b1]]);
+ }
+}
+const segment=(c,a,b)=>{c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()};
+const dot=(c,p,r)=>{c.beginPath();c.arc(p.x,p.y,r,0,7);c.fill()};
+function ends(d,a,w,h){
+ if(d.type==='vertical')return [{x:a.x,y:0},{x:a.x,y:h}];
+ if(d.type==='horizontal'||d.type==='ray')return [{x:d.type==='ray'?a.x:0,y:a.y},{x:w,y:a.y}];
+ const b=xy(d.b);return b&&[a,b];
+}
+function measure(c,a,b,p,q){
+ const v=(q.price-p.price)/p.price*100;
+ c.save();c.globalAlpha=1;c.font='21px Arial';c.fillStyle='#fff';c.textAlign='center';c.shadowColor='#000';c.shadowBlur=3;
+ c.fillText((v>=0?'+':'')+v.toFixed(2)+'%',(a.x+b.x)/2,(a.y+b.y)/2-8);c.restore();
+}
+function drawShapes(){
+ const [c,w,h]=prepare($('draw'));
+ if(hidden||!rows.length)return;
+ for(const d of drawings){
+  const a=xy(d.a);if(!a)continue;
+  const sel=selected.has(d.id);
+  c.save();c.strokeStyle=c.fillStyle=d.color||'#facc15';
+  if(d.type==='text'){c.font=(d.fontSize||14)+'px Arial';c.fillText(d.text,a.x,a.y);dot(c,a,sel?4:2.5)}
+  else{
+   const e=ends(d,a,w,h);
+   if(e){
+    c.globalAlpha=(d.opacity??100)/100;c.lineWidth=d.width||1;c.lineCap='round';
+    segment(c,...e);dot(c,a,sel?4:2.5);
+    const b=d.b&&e[1];
+    if(b)dot(c,b,3);
+    if(d.type==='measure'&&b)measure(c,a,b,d.a,d.b);
    }
-   drawings=drawings.filter(x=>x.id!==d.id);
-   if(selectedDrawing===d.id)selectedDrawing=null;
-   renderDrawingList();
-   syncSelectedControls();
-   refreshDrawingPriceLines();
-   drawAll();
-   scheduleSave();
-  };
-
-  let sel=document.createElement('button');
-  sel.textContent='선택';
-  sel.onclick=()=>{
-   selectedDrawing=d.id;
-   setTool('none');
-   syncSelectedControls();
-   drawAll();
-  };
-
-  row.append(name,lock,sel,del);
-  if(d.id===selectedDrawing)row.style.background='#293545';
-  el.appendChild(row);
- });
-}
-
-function serialize(){
- let controls={};
- document.querySelectorAll('#indicatorPanel input,#indicatorPanel select').forEach(el=>{
-  if(el.id&&el.id!=='syncCode'){
-   controls[el.id]=el.type==='checkbox'?el.checked:el.value;
   }
- });
- return {state,controls,drawings,drawHidden,allLocked};
+  if(sel&&!d.locked&&!allLocked){
+   c.globalAlpha=1;c.fillStyle='#fff';c.strokeStyle='#3b82f6';c.lineWidth=2;
+   for(const p of [a,xy(d.b)])if(p){dot(c,p,6);c.stroke()}
+  }
+  c.restore();
+ }
+ const a=xy(start),b=xy(preview);
+ if(a&&b){
+  c.strokeStyle=val('textColor');c.setLineDash([5,4]);segment(c,a,b);
+  if(tool==='measure')measure(c,a,b,start,preview);
+  c.setLineDash([]);
+ }
+}
+function redraw(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;drawCloud();drawShapes()})}
+function refreshPriceLines(){
+ priceLines.forEach(p=>candles.removePriceLine(p));
+ priceLines=hidden?[]:drawings.filter(d=>d.type==='horizontal'||d.type==='ray').map(d=>
+  candles.createPriceLine({price:d.a.price,color:rgba(d.color||'#facc15',d.opacity??100),lineWidth:d.width||1,lineStyle:0,lineVisible:d.type!=='ray',axisLabelVisible:true,title:''}));
 }
 
-function applySettings(data){
- if(!data||typeof data!=='object')throw Error('설정 형식 오류');
-
- if(data.state){
-  if(['spot','futures'].includes(data.state.market))state.market=data.state.market;
-  if(SYMBOLS.includes(data.state.symbol))state.symbol=data.state.symbol;
-  if(INTERVALS.includes(data.state.interval))state.interval=data.state.interval;
- }
-
- Object.entries(data.controls||{}).forEach(([id,v])=>{
-  let el=$(id);
-  if(!el||id==='syncCode')return;
-  if(el.type==='checkbox')el.checked=!!v;
-  else el.value=String(v);
- });
-
- if(Array.isArray(data.drawings)){
-  drawings=data.drawings.map(d=>({...d,locked:!!d.locked}));
- }
-
- drawHidden=!!data.drawHidden;
- allLocked=!!data.allLocked;
- selectedDrawing=null;
-
- $('symbolSelect').value=state.symbol;
- $('intervalSelect').value=state.interval;
- [...$('marketGroup').children].forEach(b=>{
-  b.classList.toggle('active',b.dataset.market===state.market);
- });
-
- $('hideDrawingsBtn').textContent=drawHidden?'전체 표시':'전체 숨김';
- $('lockDrawingsBtn').textContent=allLocked?'전체 잠금 해제':'전체 잠금';
-
- updateCloudOpacityLabels();
- setPaneHeight();
- renderDrawingList();
- syncSelectedControls();
- updateIndicators();
- refreshDrawingPriceLines();
- drawAll();
- drawCloud();
+/* ===== 선택, 목록, 편집 ===== */
+const NAMES={trend:'추세선',horizontal:'수평선',ray:'수평 레이',vertical:'수직선',measure:'측정선',text:'텍스트'};
+const nameOf=d=>d.name||(d.type==='text'?d.text:NAMES[d.type]+' #'+d.id);
+const groupOf=d=>d.groupId?drawings.filter(x=>x.groupId===d.groupId).map(x=>x.id):[d.id];
+const picked=()=>drawings.filter(d=>selected.has(d.id));
+const editable=()=>allLocked?[]:picked().filter(d=>!d.locked);
+function button(text,fn,disabled){const b=document.createElement('button');b.textContent=text;b.onclick=fn;b.disabled=!!disabled;return b}
+function refresh(save){
+ const list=picked(),d=list[0],ed=editable(),lines=ed.filter(x=>x.type!=='text');
+ $('drawList').replaceChildren(...drawings.map(x=>{
+  const el=document.createElement('div');el.className='row'+(selected.has(x.id)?' sel':'');
+  const box=document.createElement('input');box.type='checkbox';box.checked=selected.has(x.id);
+  box.onchange=()=>{groupOf(x).forEach(id=>box.checked?selected.add(id):selected.delete(id));refresh(true)};
+  const name=document.createElement('span');name.className='name';name.textContent=name.title=(x.groupId?'[그룹] ':'')+nameOf(x);
+  el.append(box,name,
+   button('이름 변경',()=>{const v=prompt('드로잉 이름 (40자 이하)',nameOf(x))?.trim();if(v){x.name=v.slice(0,40);refresh(true)}},x.locked||allLocked),
+   button(x.locked?'잠금 해제':'잠금',()=>{x.locked=!x.locked;refresh(true)}),
+   button('선택',()=>{setTool('none');selected=new Set(groupOf(x));refresh(true)}),
+   button('삭제',()=>remove([x.id]),x.locked||allLocked));
+  return el;
+ }));
+ $('lockSel').textContent=list.length&&list.every(x=>x.locked)?'선택 잠금 해제':'선택 잠금';
+ $('lockSel').disabled=!list.length||allLocked;
+ $('delSel').disabled=!ed.length;
+ $('editText').disabled=!(ed.length===1&&ed[0].type==='text');
+ for(const id of ['lineColor','lineWidth','lineOpacity'])$(id).disabled=!lines.length;
+ if(d?.type==='text'){$('textColor').value=d.color;$('textSize').value=d.fontSize}
+ else if(d){$('lineColor').value=d.color;$('lineWidth').value=d.width||1;$('lineOpacity').value=d.opacity??100}
+ $('hideAll').textContent=hidden?'전체 표시':'전체 숨김';
+ $('lockAll').textContent=allLocked?'전체 잠금 해제':'전체 잠금';
+ refreshPriceLines();redraw();
+ if(save)scheduleSave();
 }
+function remove(ids){drawings=drawings.filter(d=>!ids.includes(d.id));ids.forEach(id=>selected.delete(id));refresh(true)}
+function setTool(t){
+ tool=t;start=preview=drag=null;
+ $$('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
+ $('draw').classList.toggle('on',t!=='none');
+ if(t!=='none')selected.clear();
+ refresh();
+}
+function add(type,a,extra){
+ const d={id:Date.now(),type,a,color:val('textColor'),width:1,opacity:100,locked:false,...extra};
+ drawings.push(d);selected=new Set([d.id]);refresh(true);
+}
+const fontSize=()=>clamp(num('textSize',14),8,48);
+$$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$('drawBtn').onclick=()=>setTool(tool==='none'?'trend':'none');
+$('selectAll').onclick=()=>{selected=new Set(drawings.map(d=>d.id));refresh(true)};
+$('clearSel').onclick=()=>{selected.clear();refresh(true)};
+$('group').onclick=()=>{
+ const l=picked();
+ if(l.length<2||l.some(d=>d.locked))return alert('잠기지 않은 드로잉을 2개 이상 선택하세요.');
+ const g='group_'+Date.now();l.forEach(d=>d.groupId=g);refresh(true);
+};
+$('ungroup').onclick=()=>{
+ const g=new Set(picked().map(d=>d.groupId).filter(Boolean));
+ drawings.forEach(d=>{if(g.has(d.groupId))delete d.groupId});refresh(true);
+};
+$('lockSel').onclick=()=>{const l=picked(),lock=l.some(d=>!d.locked);l.forEach(d=>d.locked=lock);refresh(true)};
+$('delSel').onclick=()=>{const l=editable();if(l.length&&confirm(l.length+'개의 드로잉을 삭제할까요? (잠금된 것은 제외)'))remove(l.map(d=>d.id))};
+$('editText').onclick=()=>{
+ const d=editable()[0];if(!d)return;
+ const v=prompt('텍스트 내용을 수정하세요.',d.text);
+ if(v){d.text=v;refresh(true)}
+};
+const restyle=(id,fn)=>$(id).addEventListener('input',()=>{editable().forEach(fn);refresh(true)});
+restyle('textColor',d=>{if(d.type==='text')d.color=val('textColor')});
+restyle('textSize',d=>{if(d.type==='text')d.fontSize=fontSize()});
+restyle('lineColor',d=>{if(d.type!=='text')d.color=val('lineColor')});
+restyle('lineWidth',d=>{if(d.type!=='text')d.width=clamp(Math.floor(num('lineWidth',1)),1,5)});
+restyle('lineOpacity',d=>{if(d.type!=='text')d.opacity=+val('lineOpacity')});
+$('magnet').onclick=()=>{magnet=!magnet;$('magnet').textContent='자석 '+(magnet?'ON':'OFF')};
+$('hideAll').onclick=()=>{hidden=!hidden;refresh(true)};
+$('lockAll').onclick=()=>{allLocked=!allLocked;drag=null;refresh(true)};
 
+/* ===== 마우스/터치 ===== */
+function hit(d,p){
+ const a=xy(d.a);if(!a)return false;
+ if(d.type==='text'){
+  const c=$('draw').getContext('2d');c.font=(d.fontSize||14)+'px Arial';
+  return p.x>=a.x-5&&p.x<=a.x+c.measureText(d.text).width+5&&p.y>=a.y-(d.fontSize||14)-5&&p.y<=a.y+6;
+ }
+ const e=ends(d,a,$('chart').clientWidth,$('chart').clientHeight);if(!e)return false;
+ const [s,t]=e,dx=t.x-s.x,dy=t.y-s.y,k=clamp(((p.x-s.x)*dx+(p.y-s.y)*dy)/(dx*dx+dy*dy||1),0,1);
+ return Math.hypot(p.x-s.x-k*dx,p.y-s.y-k*dy)<9;
+}
+const freeze=v=>chart.applyOptions({handleScroll:!v,handleScale:!v});
+$('chart').addEventListener('pointerdown',e=>{
+ if(tool!=='none'||hidden||!rows.length)return;
+ const p=mouse(e),one=selected.size===1&&editable()[0];
+ const part=one&&['a','b'].find(k=>{const q=xy(one[k]);return q&&Math.hypot(p.x-q.x,p.y-q.y)<=10});
+ const d=part?one:[...drawings].reverse().find(x=>hit(x,p));
+ if(!d){if(selected.size){selected.clear();refresh()}return}
+ if(!selected.has(d.id))selected=new Set(groupOf(d));
+ if(!d.locked&&!allLocked){
+  const end=part||['a','b'].find(k=>{const q=xy(d[k]);return q&&Math.hypot(p.x-q.x,p.y-q.y)<=10});
+  const members=editable().filter(x=>x.id===d.id||(d.groupId&&x.groupId===d.groupId));
+  drag={d,end,p,orig:members.map(x=>({x,a:{...x.a},b:x.b&&{...x.b}}))};
+  freeze(true);$('chart').setPointerCapture(e.pointerId);
+ }
+ e.preventDefault();e.stopPropagation();refresh();
+},true);
+$('chart').addEventListener('pointermove',e=>{
+ const p=mouse(e);
+ if(e.buttons)redraw();
+ if(start){preview=snap(p)||preview;redraw()}
+ if(!drag)return;
+ if(drag.end){const q=snap(p);if(q)drag.d[drag.end]=q}
+ else{
+  const di=ts.coordinateToLogical(p.x)-ts.coordinateToLogical(drag.p.x),dp=candles.coordinateToPrice(p.y)-candles.coordinateToPrice(drag.p.y);
+  const move=q=>({time:timeAt(indexOf(q.time)+di),price:q.price+dp});
+  drag.orig.forEach(o=>{o.x.a=move(o.a);if(o.b)o.x.b=move(o.b)});
+ }
+ refreshPriceLines();redraw();
+},true);
+function release(){
+ if(drag){drag=null;freeze(false);refresh(true)}
+}
+$('chart').addEventListener('pointercancel',()=>{start=preview=null;release();redraw()});
+$('chart').addEventListener('pointerup',release);
+$('chart').addEventListener('wheel',redraw,{passive:true});
+$('draw').addEventListener('pointerdown',e=>{
+ if(tool==='none'||allLocked)return;
+ const a=snap(mouse(e));if(!a)return;
+ if(tool==='text'){
+  const text=prompt('표시할 텍스트를 입력하세요');
+  if(text)add('text',a,{text,fontSize:fontSize()});
+ }else if(['vertical','horizontal','ray'].includes(tool))add(tool,a);
+ else{start=preview=a;$('draw').setPointerCapture(e.pointerId)}
+});
+$('draw').addEventListener('pointerup',e=>{
+ if(!start)return;
+ const a=start,b=snap(mouse(e));
+ start=preview=null;
+ if(b&&tool!=='measure')add(tool,a,{b});
+ redraw();
+});
+
+/* ===== 저장, 복원, 동기화 ===== */
+const inputs=()=>$$('#panel input[id],#panel select[id]').filter(e=>e.id!=='syncCode');
+const serialize=()=>({
+ state,drawings,hidden,drawHidden:hidden,allLocked,selectedDrawingIds:[...selected],
+ controls:Object.fromEntries(inputs().map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]))
+});
 function scheduleSave(){
  clearTimeout(saveTimer);
- saveTimer=setTimeout(()=>{
-  try{
-   localStorage.setItem('coinChartProSettings',JSON.stringify(serialize()));
-  }catch(e){console.warn('저장 실패',e)}
- },500);
+ saveTimer=setTimeout(()=>{try{localStorage.setItem(STORE,JSON.stringify(serialize()))}catch(e){console.warn(e)}},500);
 }
-
-function restoreLocal(){
- try{
-  let raw=localStorage.getItem('coinChartProSettings');
-  if(raw)applySettings(JSON.parse(raw));
- }catch(e){console.warn('복원 실패',e)}
+function syncHeader(){
+ $('symbol').value=state.symbol;$('interval').value=state.interval;
+ $$('[data-market]').forEach(b=>b.classList.toggle('active',b.dataset.market===state.market));
 }
-
+function apply(data){
+ if(!data||typeof data!=='object')throw Error('설정 형식 오류');
+ const s=data.state||{};
+ if(API[s.market])state.market=s.market;
+ if([...$('symbol').options].some(o=>o.value===s.symbol))state.symbol=s.symbol;
+ if(SECONDS[s.interval])state.interval=s.interval;
+ const controls={...data.controls,...data.opacitySettings};
+ inputs().forEach(e=>{
+  if(!(e.id in controls))return;
+  if(e.type==='checkbox')e.checked=!!controls[e.id];else e.value=controls[e.id];
+ });
+ if(Array.isArray(data.drawings))drawings=data.drawings.filter(d=>d&&d.a&&NAMES[d.type]).map(d=>({color:'#facc15',...d,locked:!!d.locked}));
+ hidden=!!data.drawHidden;allLocked=!!data.allLocked;
+ selected=new Set((data.selectedDrawingIds||[]).filter(id=>drawings.some(d=>d.id===id)));
+ syncHeader();applyStyles();refresh();
+}
 async function cloud(action){
- const code=$('syncCode').value.trim();
-
- if(code!==FIXED_SYNC_CODE){
-  $('syncStatus').textContent='동기화 코드가 올바르지 않습니다.';
-  return;
- }
-
- $('syncStatus').textContent='처리 중...';
-
+ const syncCode=val('syncCode').trim(),msg=t=>$('syncStatus').textContent=t;
+ if(!syncCode)return msg('동기화 코드를 입력하세요.');
+ msg('처리 중...');
  try{
-  let body={action,syncCode:FIXED_SYNC_CODE};
-  if(action==='save')body.data=serialize();
-
-  let res=await fetch('https://coin-chart-sync.0701502.workers.dev/',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(body)
-  });
-
-  let result=await res.json();
-  if(!res.ok||!result.success)throw Error(result.error||'동기화 오류');
-
-  if(action==='load'){
-   if(!result.exists){
-    $('syncStatus').textContent='저장된 설정이 없습니다.';
-    return;
-   }
-   applySettings(result.data);
-   load();
-   $('syncStatus').textContent='설정을 불러왔습니다.';
-  }else{
-   $('syncStatus').textContent='저장 완료';
-  }
- }catch(e){
-  $('syncStatus').textContent='실패: '+e.message;
- }
+  const res=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,syncCode,...(action==='save'&&{data:serialize()})})});
+  const out=await res.json();
+  if(!res.ok||!out.success)throw Error(out.error||'동기화 오류');
+  localStorage.setItem(CODE_STORE,syncCode);
+  if(action==='save')return msg('저장 완료');
+  if(!out.exists)return msg('저장된 설정이 없습니다.');
+  apply(out.data);scheduleSave();load();msg('설정을 불러왔습니다.');
+ }catch(e){msg('실패: '+e.message)}
 }
-
 $('saveCloud').onclick=()=>cloud('save');
 $('loadCloud').onclick=()=>cloud('load');
-$('syncBtn').onclick=()=>$('indicatorPanel').classList.add('open');
 
-
-/* =========================================
-   드로잉 선 색상 및 굵기 실시간 편집 기능
-========================================= */
-
-// 선 편집 메뉴 추가
-const lineEditor=document.createElement('span');
-lineEditor.style.cssText='display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 5px;border-left:1px solid #465466;margin-left:4px';
-
-lineEditor.innerHTML=`
-<label class="small">선 색상
-<input id="drawLineColor" type="color" value="#facc15">
-</label>
-<label class="small">선 굵기
-<input id="drawLineWidth" type="number" min="1" max="5" value="2"
-style="width:48px;padding:4px;background:#111820;border:1px solid #394555;border-radius:5px;color:white">
-</label>
-`;
-
-$('drawingToolbar').appendChild(lineEditor);
-
-const lineColorInput=$('drawLineColor');
-const lineWidthInput=$('drawLineWidth');
-
-const editableLineTypes=['vertical','horizontal','ray','trend','measure'];
-
-function isEditableLine(d){
- return d&&editableLineTypes.includes(d.type);
-}
-
-function safeLineWidth(value,defaultValue=2){
- return Math.max(1,Math.min(5,Math.floor(Number(value)||defaultValue)));
-}
-
-// 기존 드로잉 배열을 감싸 새로 그리는 선에 기본 스타일 적용
-function prepareDrawings(){
- drawings=drawings.map(d=>({
-  ...d,
-  width:isEditableLine(d)?safeLineWidth(d.width,1):d.width
- }));
-}
-
-prepareDrawings();
-
-// 기존 drawAll을 보존하고 선 굵기와 색상 적용
-const originalDrawAll=drawAll;
-
-drawAll=function(){
- originalDrawAll();
-
- if(drawHidden||!ctx)return;
-
- const rect=chartEl.getBoundingClientRect();
- const w=rect.width;
- const h=rect.height;
-
- drawings.forEach(d=>{
-  if(!isEditableLine(d))return;
-
-  const a=pointFor(d);
-  if(a.x==null||a.y==null)return;
-
-  ctx.save();
-  ctx.strokeStyle=d.color||'#facc15';
-  ctx.lineWidth=safeLineWidth(d.width,1);
-  ctx.lineCap='round';
-
-  if(d.type==='vertical'){
-   ctx.beginPath();
-   ctx.moveTo(a.x,0);
-   ctx.lineTo(a.x,h);
-   ctx.stroke();
-  }
-  else if(d.type==='horizontal'||d.type==='ray'){
-   ctx.beginPath();
-   ctx.moveTo(d.type==='ray'?a.x:0,a.y);
-   ctx.lineTo(w,a.y);
-   ctx.stroke();
-  }
-  else if(d.b){
-   const b=pointForAnchor(d.b);
-
-   if(b.x!=null&&b.y!=null){
-    ctx.beginPath();
-    ctx.moveTo(a.x,a.y);
-    ctx.lineTo(b.x,b.y);
-    ctx.stroke();
-   }
-  }
-
-  ctx.restore();
+/* ===== 화면 이벤트 ===== */
+$('panel').addEventListener('input',e=>{
+ if(!e.target.id||e.target.id==='syncCode')return;
+ update();scheduleSave();
+});
+$('reset').onclick=()=>{
+ inputs().forEach(e=>{
+  if(e.type==='checkbox')e.checked=e.defaultChecked;
+  else if(e.tagName==='SELECT')e.selectedIndex=0;
+  else e.value=e.defaultValue;
  });
+ update();scheduleSave();
 };
+$$('[data-open]').forEach(b=>b.onclick=()=>$('panel').classList.toggle('open'));
+$('close').onclick=()=>$('panel').classList.remove('open');
+$('symbol').onchange=$('interval').onchange=e=>{state[e.target.id]=e.target.value;load();scheduleSave()};
+$$('[data-market]').forEach(b=>b.onclick=()=>{state.market=b.dataset.market;syncHeader();load();scheduleSave()});
 
-// 선택된 선의 색상과 굵기를 편집 메뉴에 표시
-const originalSyncSelectedControls=syncSelectedControls;
-
-syncSelectedControls=function(){
- originalSyncSelectedControls();
-
- const d=drawings.find(x=>x.id===selectedDrawing);
- const enabled=isEditableLine(d)&&!d.locked&&!allLocked;
-
- lineColorInput.disabled=!enabled;
- lineWidthInput.disabled=!enabled;
-
- if(isEditableLine(d)){
-  lineColorInput.value=d.color||'#facc15';
-  lineWidthInput.value=safeLineWidth(d.width,1);
- }
-};
-
-// 선 스타일 즉시 변경
-function updateSelectedLineStyle(){
- const d=drawings.find(x=>x.id===selectedDrawing);
-
- if(!isEditableLine(d)||d.locked||allLocked)return;
-
- d.color=lineColorInput.value;
- d.width=safeLineWidth(lineWidthInput.value,1);
-
- refreshDrawingPriceLines();
- drawAll();
- scheduleSave();
-}
-
-lineColorInput.addEventListener('input',updateSelectedLineStyle);
-lineWidthInput.addEventListener('input',updateSelectedLineStyle);
-
-// 새로 생성하는 선의 색상과 굵기를 기본 설정으로 적용
-const originalRenderDrawingList=renderDrawingList;
-
-renderDrawingList=function(){
- originalRenderDrawingList();
-
- const d=drawings.find(x=>x.id===selectedDrawing);
- if(isEditableLine(d)){
-  lineColorInput.value=d.color||'#facc15';
-  lineWidthInput.value=safeLineWidth(d.width,1);
- }
-};
-
-// 기존 설정 불러오기에도 굵기 설정 유지
-const originalApplySettings=applySettings;
-
-applySettings=function(data){
- originalApplySettings(data);
- prepareDrawings();
- syncSelectedControls();
- drawAll();
-};
-
-// 기존 선 생성 기능을 감싸 기본 굵기 적용
-const originalScheduleSave=scheduleSave;
-
-scheduleSave=function(){
- originalScheduleSave();
-};
-
-// 기존 드로잉의 기본 굵기 보정
-drawings.forEach(d=>{
- if(isEditableLine(d)){
-  d.width=safeLineWidth(d.width,1);
- }
+let syncing=false;
+const link=(from,to)=>from.timeScale().subscribeVisibleLogicalRangeChange(r=>{
+ if(syncing||!r)return;
+ syncing=true;to.timeScale().setVisibleLogicalRange(r);syncing=false;
 });
-
-syncSelectedControls();
-drawAll();
-
-/* 선 편집 기능 추가 완료 */
-
-/* =========================================
-   드로잉 목록 이름 변경 기능
-========================================= */
-
-const originalDrawingListForRename = renderDrawingList;
-
-renderDrawingList = function(){
-
- // 기존 드로잉 목록 생성
- originalDrawingListForRename();
-
- const list = $('drawingList');
-
- drawings.forEach((d,index)=>{
-
-  const row = list.children[index];
-  if(!row)return;
-
-  const name = row.querySelector('span');
-  if(!name)return;
-
-  // 기본 이름 설정
-  const defaultNames = {
-   trend:'추세선',
-   horizontal:'수평선',
-   ray:'수평 레이',
-   vertical:'수직선',
-   measure:'측정선',
-   text:'텍스트'
-  };
-
-  const defaultName =
-   defaultNames[d.type] || '드로잉';
-
-  // 사용자 지정 이름이 있으면 우선 표시
-  name.textContent = d.name || defaultName + ' #' + d.id;
-  name.title = name.textContent;
-
-  // 이름 변경 버튼
-  const renameBtn = document.createElement('button');
-
-  renameBtn.textContent = '이름 변경';
-  renameBtn.style.fontSize = '10px';
-  renameBtn.style.padding = '5px';
-
-  renameBtn.onclick = (e)=>{
-
-   e.stopPropagation();
-
-   if(d.locked || allLocked){
-    alert('잠금된 드로잉은 이름을 변경할 수 없습니다. 먼저 잠금을 해제하세요.');
-    return;
-   }
-
-   const currentName = d.name || defaultName + ' #' + d.id;
-
-   const newName = prompt(
-    '변경할 드로잉 이름을 입력하세요.',
-    currentName
-   );
-
-   if(newName === null)return;
-
-   const trimmedName = newName.trim();
-
-   if(!trimmedName){
-    alert('이름을 입력해주세요.');
-    return;
-   }
-
-   if(trimmedName.length > 40){
-    alert('이름은 40자 이하로 입력해주세요.');
-    return;
-   }
-
-   d.name = trimmedName;
-
-   renderDrawingList();
-   syncSelectedControls();
-
-   // 로컬 자동 저장
-   scheduleSave();
-
-   // 변경 내용 즉시 표시
-   drawAll();
-  };
-
-  // 이름 변경 버튼을 잠금 버튼 앞에 배치
-  const lockBtn = row.children[1];
-
-  row.insertBefore(renameBtn,lockBtn);
-
- });
-
-};
-
-/* 기존 저장 기능으로 이름도 함께 저장됨 */
-renderDrawingList();
-
-/* 드로잉 이름 변경 기능 완료 */
-/* =====================================================
-   Coin Chart Pro 추가 기능 1부
-   지표별 투명도 설정
-===================================================== */
-
-const opacityTargets = [
-  ['tenkan', '전환선', 100],
-  ['kijun', '기준선', 100],
-  ['spanA', '선행스팬 A', 100],
-  ['spanB', '선행스팬 B', 100],
-  ['chikou', '후행스팬', 100],
-  ['stUp', 'Supertrend 상승선', 100],
-  ['stDown', 'Supertrend 하락선', 100],
-  ['bbUpper', '볼린저밴드 상단', 100],
-  ['bbMiddle', '볼린저밴드 중앙', 100],
-  ['bbLower', '볼린저밴드 하단', 100],
-  ['sar', 'Parabolic SAR', 100],
-  ['rsi', 'RSI', 100]
-];
-
-function addOpacityControl(id, label, target, value = 100) {
-  const row = document.createElement('div');
-  row.className = 'row';
-  row.innerHTML = `
-    <label>${label} 투명도</label>
-    <input type="range" min="0" max="100" step="1"
-      id="opacity_${id}" value="${value}">
-    <span class="small" id="opacityValue_${id}">${value}%</span>
-  `;
-  target.appendChild(row);
-
-  const slider = row.querySelector('input');
-  slider.addEventListener('input', () => {
-    $('opacityValue_' + id).textContent = slider.value + '%';
-    applyIndicatorOpacity();
-    scheduleSave();
-  });
-}
-
-function opacityValue(id) {
-  const el = $('opacity_' + id);
-  return el ? Math.max(0, Math.min(100, Number(el.value))) : 100;
-}
-
-function hexToRgba(hex, opacity) {
-  let value = String(hex || '#ffffff').replace('#', '');
-  if (value.length === 3) {
-    value = value.split('').map(x => x + x).join('');
-  }
-
-  const r = parseInt(value.substring(0, 2), 16);
-  const g = parseInt(value.substring(2, 4), 16);
-  const b = parseInt(value.substring(4, 6), 16);
-
-  return `rgba(${r},${g},${b},${opacity / 100})`;
-}
-
-function applyIndicatorOpacity() {
-  const lineSettings = [
-    ['tenkan', 'tenkanColor'],
-    ['kijun', 'kijunColor'],
-    ['spanA', 'spanAColor'],
-    ['spanB', 'spanBColor'],
-    ['chikou', 'chikouColor']
-  ];
-
-  lineSettings.forEach(([key, colorId]) => {
-    L[key].applyOptions({
-      color: hexToRgba($(colorId).value, opacityValue(key))
-    });
-  });
-
-  L.st.applyOptions({
-    color: hexToRgba($('stUpColor').value, opacityValue('stUp'))
-  });
-
-  L.bbU.applyOptions({
-    color: hexToRgba($('bbUpperColor').value, opacityValue('bbUpper'))
-  });
-
-  L.bbM.applyOptions({
-    color: hexToRgba($('bbMiddleColor').value, opacityValue('bbMiddle'))
-  });
-
-  L.bbL.applyOptions({
-    color: hexToRgba($('bbLowerColor').value, opacityValue('bbLower'))
-  });
-
-  L.sar.applyOptions({
-    color: hexToRgba($('sarColor').value, opacityValue('sar'))
-  });
-
-  rsiLine.applyOptions({
-    color: hexToRgba($('rsiColor').value, opacityValue('rsi'))
-  });
-
-  // 이동평균선 10개 각각 별도 투명도
-  for (let i = 0; i < 10; i++) {
-    const color = $('maColor' + i).value;
-    const alpha = opacityValue('ma' + i);
-
-    maLines[i].applyOptions({
-      color: hexToRgba(color, alpha)
-    });
-  }
-
-  // Supertrend 상승/하락 색상 개별 투명도 적용
-  updateSupertrendOpacity();
-}
-
-/* 투명도 설정 UI 생성 */
-const ichimokuSection = $('tenkanColor').closest('.section');
-const stSection = $('stUpColor').closest('.section');
-const bbSection = $('bbUpperColor').closest('.section');
-const sarSection = $('sarColor').closest('.section');
-const rsiSection = $('rsiColor').closest('.section');
-
-opacityTargets.forEach(([id, label]) => {
-  let target = ichimokuSection;
-
-  if (id === 'stUp' || id === 'stDown') target = stSection;
-  if (id.startsWith('bb')) target = bbSection;
-  if (id === 'sar') target = sarSection;
-  if (id === 'rsi') target = rsiSection;
-
-  addOpacityControl(id, label, target, 100);
+link(chart,pane);link(pane,chart);
+ts.subscribeVisibleLogicalRangeChange(()=>{loadOlder();redraw()});
+chart.subscribeCrosshairMove(p=>{
+ if(!rows.length)return;
+ let i=p.time?rows.findIndex(r=>r.time===p.time):-1;
+ if(i<0)i=rows.length-1;
+ showPrice(rows[i]);showRSI(i);
 });
-
-/* MA 10개 각각 투명도 UI */
-for (let i = 0; i < 10; i++) {
-  const row = document.createElement('div');
-  row.className = 'row';
-  row.innerHTML = `
-    <label>MA ${i + 1} 투명도</label>
-    <input type="range" min="0" max="100" value="100"
-      id="opacity_ma${i}">
-    <span class="small" id="opacityValue_ma${i}">100%</span>
-  `;
-
-  $('maSettings').appendChild(row);
-
-  row.querySelector('input').addEventListener('input', () => {
-    $('opacityValue_ma' + i).textContent =
-      $('opacity_ma' + i).value + '%';
-
-    applyIndicatorOpacity();
-    scheduleSave();
-  });
-}
-
-/* Supertrend 상승/하락 개별 투명도 */
-function updateSupertrendOpacity() {
-  if (!rows.length) return;
-
-  const n = rows.length;
-  const len = Math.max(1, +$('atrLen').value || 10);
-  const factor = +$('stFactor').value || 3;
-
-  let tr = [], atr = [], upper = [], lower = [], dir = [], out = [];
-
-  for (let i = 0; i < n; i++) {
-    const pc = i ? rows[i - 1].close : rows[i].close;
-
-    tr[i] = Math.max(
-      rows[i].high - rows[i].low,
-      Math.abs(rows[i].high - pc),
-      Math.abs(rows[i].low - pc)
-    );
-
-    if (i === len - 1) {
-      atr[i] = tr.slice(0, len).reduce((a, b) => a + b, 0) / len;
-    } else if (i >= len) {
-      atr[i] = (atr[i - 1] * (len - 1) + tr[i]) / len;
-    }
-
-    if (atr[i] === undefined) {
-      out[i] = null;
-      dir[i] = 1;
-      continue;
-    }
-
-    const mid = (rows[i].high + rows[i].low) / 2;
-    const bu = mid + factor * atr[i];
-    const bl = mid - factor * atr[i];
-
-    if (i === len - 1) {
-      upper[i] = bu;
-      lower[i] = bl;
-      dir[i] = 1;
-    } else {
-      upper[i] =
-        bu < upper[i - 1] || rows[i - 1].close > upper[i - 1]
-          ? bu : upper[i - 1];
-
-      lower[i] =
-        bl > lower[i - 1] || rows[i - 1].close < lower[i - 1]
-          ? bl : lower[i - 1];
-
-      dir[i] = dir[i - 1] === 1
-        ? (rows[i].close > upper[i] ? -1 : 1)
-        : (rows[i].close < lower[i] ? 1 : -1);
-    }
-
-    out[i] = dir[i] === -1 ? lower[i] : upper[i];
-  }
-
-  const up = opacityValue('stUp');
-  const down = opacityValue('stDown');
-
-  const data = [];
-
-  out.forEach((value, i) => {
-    if (value === null) return;
-
-    const bullish = dir[i] === -1;
-
-    data.push({
-      time: rows[i].time,
-      value,
-      color: bullish
-        ? hexToRgba($('stUpColor').value, up)
-        : hexToRgba($('stDownColor').value, down)
-    });
-  });
-
-  L.st.setData($('showST').checked ? data : []);
-}
-
-/* MA 계산 이후에도 투명도 유지 */
-const originalCalculateMAOpacity = calculateMA;
-
-calculateMA = function() {
-  originalCalculateMAOpacity();
-  applyIndicatorOpacity();
-};
-
-/* 지표 업데이트 후 투명도 재적용 */
-const originalUpdateIndicatorsOpacity = updateIndicators;
-
-updateIndicators = function() {
-  originalUpdateIndicatorsOpacity();
-  applyIndicatorOpacity();
-};
-
-/* Supertrend 계산 후 개별 투명도 적용 */
-const originalCalculateSupertrendOpacity = calculateSupertrend;
-
-calculateSupertrend = function() {
-  originalCalculateSupertrendOpacity();
-  updateSupertrendOpacity();
-};
-
-/* 색상 변경 시 투명도 유지 */
-[
-  'tenkanColor', 'kijunColor', 'spanAColor',
-  'spanBColor', 'chikouColor',
-  'stUpColor', 'stDownColor',
-  'bbUpperColor', 'bbMiddleColor', 'bbLowerColor',
-  'sarColor', 'rsiColor'
-].forEach(id => {
-  $(id).addEventListener('input', applyIndicatorOpacity);
-});
-
-/* 투명도 0~100 설정 저장 및 복원은 기존 serialize/applySettings와 연결 */
-const originalSerializeOpacity = serialize;
-
-serialize = function() {
-  const data = originalSerializeOpacity();
-
-  data.opacitySettings = {};
-
-  document.querySelectorAll('#indicatorPanel input[type="range"]').forEach(el => {
-    if (el.id.startsWith('opacity_')) {
-      data.opacitySettings[el.id] = el.value;
-    }
-  });
-
-  return data;
-};
-
-const originalApplySettingsOpacity = applySettings;
-
-applySettings = function(data) {
-  originalApplySettingsOpacity(data);
-
-  Object.entries(data.opacitySettings || {}).forEach(([id, value]) => {
-    const el = $(id);
-    if (el) {
-      el.value = Math.max(0, Math.min(100, Number(value)));
-      const label = $('opacityValue_' + id.replace('opacity_', ''));
-      if (label) label.textContent = el.value + '%';
-    }
-  });
-
-  applyIndicatorOpacity();
-};
-
-/* =====================================================
-   Coin Chart Pro 추가 기능 2부
-   드로잉 다중 선택 / 그룹 / 그룹 이동
-===================================================== */
-
-let selectedDrawingIds = new Set();
-let drawingGroupCounter = 1;
-
-/* 다중 선택용 도구 버튼 */
-const multiToolbar = document.createElement('span');
-
-multiToolbar.style.cssText =
-  'display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;padding:2px 5px;border-left:1px solid #465466;margin-left:4px';
-
-multiToolbar.innerHTML = `
-  <button id="selectAllDrawingsBtn">전체 선택</button>
-  <button id="clearDrawingSelectionBtn">선택 해제</button>
-  <button id="groupDrawingsBtn">그룹 묶기</button>
-  <button id="ungroupDrawingsBtn">그룹 해제</button>
-`;
-
-$('drawingToolbar').appendChild(multiToolbar);
-
-/* 선택 상태 갱신 */
-function setDrawingSelection(ids) {
-  selectedDrawingIds = new Set(ids);
-  selectedDrawing = selectedDrawingIds.size
-    ? [...selectedDrawingIds][0]
-    : null;
-
-  renderDrawingList();
-  syncSelectedControls();
-  drawAll();
-}
-
-/* 그룹 ID 생성 */
-function createDrawingGroupId() {
-  return 'group_' + Date.now() + '_' + drawingGroupCounter++;
-}
-
-/* 전체 선택 */
-$('selectAllDrawingsBtn').onclick = () => {
-  setDrawingSelection(drawings.map(d => d.id));
-};
-
-/* 선택 해제 */
-$('clearDrawingSelectionBtn').onclick = () => {
-  setDrawingSelection([]);
-};
-
-/* 선택 객체 그룹 묶기 */
-$('groupDrawingsBtn').onclick = () => {
-  const selected = drawings.filter(d =>
-    selectedDrawingIds.has(d.id)
-  );
-
-  if (selected.length < 2) {
-    alert('그룹으로 묶을 드로잉을 2개 이상 선택하세요.');
-    return;
-  }
-
-  if (selected.some(d => d.locked)) {
-    alert('잠금된 드로잉이 포함되어 있습니다. 잠금을 해제한 뒤 그룹으로 묶어주세요.');
-    return;
-  }
-
-  const groupId = createDrawingGroupId();
-
-  selected.forEach(d => {
-    d.groupId = groupId;
-  });
-
-  renderDrawingList();
-  drawAll();
-  scheduleSave();
-};
-
-/* 선택 객체 그룹 해제 */
-$('ungroupDrawingsBtn').onclick = () => {
-  const selected = drawings.filter(d =>
-    selectedDrawingIds.has(d.id)
-  );
-
-  const groupIds = new Set(
-    selected.map(d => d.groupId).filter(Boolean)
-  );
-
-  if (!groupIds.size) {
-    alert('선택한 드로잉에 그룹이 없습니다.');
-    return;
-  }
-
-  drawings.forEach(d => {
-    if (groupIds.has(d.groupId)) {
-      delete d.groupId;
-    }
-  });
-
-  renderDrawingList();
-  drawAll();
-  scheduleSave();
-};
-
-/* 그룹에 속한 모든 객체 선택 */
-function expandGroupSelection(id) {
-  const d = drawings.find(x => x.id === id);
-  if (!d) return [id];
-
-  if (!d.groupId) return [id];
-
-  return drawings
-    .filter(x => x.groupId === d.groupId)
-    .map(x => x.id);
-}
-
-/* 그룹 이동 시 다른 멤버도 동일한 시간/가격 차이만큼 이동 */
-const originalMoveDrawingMulti = moveDrawing;
-
-moveDrawing = function(d, original, dx, dy) {
-  originalMoveDrawingMulti(d, original, dx, dy);
-
-  if (!d.groupId) return;
-
-  const dt = d.a.time - original.a.time;
-  const dp = d.a.price - original.a.price;
-
-  drawings.forEach(member => {
-    if (
-      member.id === d.id ||
-      member.groupId !== d.groupId ||
-      member.locked
-    ) return;
-
-    if (!member._groupMoveOrigin) {
-      member._groupMoveOrigin = {
-        a: { ...member.a },
-        b: member.b ? { ...member.b } : null
-      };
-    }
-
-    const origin = member._groupMoveOrigin;
-
-    member.a = {
-      time: origin.a.time + dt,
-      price: origin.a.price + dp
-    };
-
-    if (origin.b) {
-      member.b = {
-        time: origin.b.time + dt,
-        price: origin.b.price + dp
-      };
-    }
-  });
-};
-
-/* 드래그가 끝나면 그룹 이동 기준값 초기화 */
-const originalFinishSelectionDragMulti = finishSelectionDrag;
-
-finishSelectionDrag = function(e) {
-  originalFinishSelectionDragMulti(e);
-
-  drawings.forEach(d => {
-    delete d._groupMoveOrigin;
-  });
-};
-
-/* 그룹 선택 표시 */
-const originalHitDrawingMulti = hitDrawing;
-
-hitDrawing = function(d, x, y) {
-  return originalHitDrawingMulti(d, x, y);
-};
-
-/* 다중 선택 체크박스가 포함된 목록 */
-const originalRenderDrawingListMulti = renderDrawingList;
-
-renderDrawingList = function() {
-  originalRenderDrawingListMulti();
-
-  const list = $('drawingList');
-
-  drawings.forEach((d, index) => {
-    const row = list.children[index];
-    if (!row) return;
-
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = selectedDrawingIds.has(d.id);
-    checkbox.title = '다중 선택';
-
-    checkbox.onchange = () => {
-      if (checkbox.checked) {
-        expandGroupSelection(d.id).forEach(id =>
-          selectedDrawingIds.add(id)
-        );
-      } else {
-        selectedDrawingIds.delete(d.id);
-      }
-
-      selectedDrawing = selectedDrawingIds.size
-        ? [...selectedDrawingIds][0]
-        : null;
-
-      renderDrawingList();
-      syncSelectedControls();
-      drawAll();
-    };
-
-    row.insertBefore(checkbox, row.firstChild);
-
-    if (d.groupId) {
-      const groupLabel = document.createElement('small');
-      groupLabel.textContent = '그룹';
-      groupLabel.style.color = '#60a5fa';
-      groupLabel.style.marginRight = '4px';
-      row.insertBefore(groupLabel, checkbox.nextSibling);
-    }
-
-    if (selectedDrawingIds.has(d.id)) {
-      row.style.background = '#293545';
-    }
-  });
-};
-
-/* 드로잉 캔버스에서 객체 클릭 시 그룹 전체 선택 */
-const originalChartPointerDownMulti = chartEl.onpointerdown;
-
-chartEl.addEventListener('click', () => {
-  if (currentTool !== 'none') return;
-  if (selectedDrawing !== null) {
-    const ids = expandGroupSelection(selectedDrawing);
-    selectedDrawingIds = new Set(ids);
-    renderDrawingList();
-    drawAll();
-  }
-});
-
-/* 다중 선택 상태를 기존 선택 함수에 반영 */
-const originalSetToolMulti = setTool;
-
-setTool = function(tool) {
-  originalSetToolMulti(tool);
-
-  if (tool !== 'none') {
-    selectedDrawingIds.clear();
-  }
-
-  renderDrawingList();
-};
-
-/* 기존 단일 선택 잠금 버튼을 다중 잠금으로 확장 */
-$('lockSelectedBtn').onclick = () => {
-  const targets = drawings.filter(d =>
-    selectedDrawingIds.has(d.id)
-  );
-
-  if (!targets.length) {
-    alert('잠금할 드로잉을 선택하세요.');
-    return;
-  }
-
-  if (allLocked) return;
-
-  const shouldLock = targets.some(d => !d.locked);
-
-  targets.forEach(d => {
-    d.locked = shouldLock;
-  });
-
-  dragState = null;
-  renderDrawingList();
-  syncSelectedControls();
-  drawAll();
-  scheduleSave();
-};
-
-/* 그룹 선택 시 그룹 구성원 모두 선택 상태로 표시 */
-function syncGroupSelection() {
-  const expanded = new Set();
-
-  selectedDrawingIds.forEach(id => {
-    expandGroupSelection(id).forEach(memberId =>
-      expanded.add(memberId)
-    );
-  });
-
-  selectedDrawingIds = expanded;
-}
-
-syncGroupSelection();
-
-/* =====================================================
-   Coin Chart Pro 추가 기능 3부
-   일괄 잠금 / 해제 / 삭제 / 드로잉 투명도 / 저장 보완
-===================================================== */
-
-/* 추가 작업 버튼 */
-const batchToolbar = document.createElement('span');
-
-batchToolbar.style.cssText =
-  'display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;padding:2px 5px;border-left:1px solid #465466;margin-left:4px';
-
-batchToolbar.innerHTML = `
-  <button id="batchLockBtn">선택 잠금</button>
-  <button id="batchUnlockBtn">선택 해제</button>
-  <button id="batchDeleteBtn">선택 일괄 삭제</button>
-`;
-
-$('drawingToolbar').appendChild(batchToolbar);
-
-/* 선택된 객체 가져오기 */
-function getSelectedDrawings() {
-  return drawings.filter(d => selectedDrawingIds.has(d.id));
-}
-
-/* 선택된 객체 일괄 잠금 */
-$('batchLockBtn').onclick = () => {
-  const targets = getSelectedDrawings();
-
-  if (!targets.length) {
-    alert('잠금할 드로잉을 선택하세요.');
-    return;
-  }
-
-  targets.forEach(d => {
-    d.locked = true;
-  });
-
-  dragState = null;
-  renderDrawingList();
-  syncSelectedControls();
-  drawAll();
-  scheduleSave();
-};
-
-/* 선택된 객체 일괄 잠금 해제 */
-$('batchUnlockBtn').onclick = () => {
-  const targets = getSelectedDrawings();
-
-  if (!targets.length) {
-    alert('잠금을 해제할 드로잉을 선택하세요.');
-    return;
-  }
-
-  targets.forEach(d => {
-    d.locked = false;
-  });
-
-  renderDrawingList();
-  syncSelectedControls();
-  drawAll();
-  scheduleSave();
-};
-
-/* 선택된 객체 일괄 삭제 */
-$('batchDeleteBtn').onclick = () => {
-  const targets = getSelectedDrawings();
-
-  if (!targets.length) {
-    alert('삭제할 드로잉을 선택하세요.');
-    return;
-  }
-
-  const deletable = targets.filter(d => !d.locked && !allLocked);
-
-  if (!deletable.length) {
-    alert('선택된 드로잉이 모두 잠겨 있습니다. 잠금을 먼저 해제하세요.');
-    return;
-  }
-
-  const lockedCount = targets.length - deletable.length;
-
-  let message = deletable.length + '개의 드로잉을 삭제할까요?';
-
-  if (lockedCount) {
-    message += '\n잠금된 ' + lockedCount + '개는 삭제되지 않습니다.';
-  }
-
-  if (!confirm(message)) return;
-
-  const deleteIds = new Set(deletable.map(d => d.id));
-
-  drawings = drawings.filter(d => !deleteIds.has(d.id));
-
-  selectedDrawingIds = new Set(
-    [...selectedDrawingIds].filter(id => !deleteIds.has(id))
-  );
-
-  selectedDrawing = selectedDrawingIds.size
-    ? [...selectedDrawingIds][0]
-    : null;
-
-  renderDrawingList();
-  syncSelectedControls();
-  refreshDrawingPriceLines();
-  drawAll();
-  scheduleSave();
-};
-
-/* 전체 드로잉 잠금 상태와 개별 잠금 상태 동기화 */
-const originalLockDrawingsBatch = $('lockDrawingsBtn').onclick;
-
-$('lockDrawingsBtn').onclick = () => {
-  allLocked = !allLocked;
-
-  $('lockDrawingsBtn').textContent =
-    allLocked ? '전체 잠금 해제' : '전체 잠금';
-
-  if (allLocked) {
-    dragState = null;
-  }
-
-  renderDrawingList();
-  syncSelectedControls();
-  drawAll();
-  scheduleSave();
-};
-
-/* =====================================================
-   드로잉 선 투명도 설정
-===================================================== */
-
-const drawingOpacityRow = document.createElement('span');
-
-drawingOpacityRow.style.cssText =
-  'display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;padding:2px 5px;border-left:1px solid #465466;margin-left:4px';
-
-drawingOpacityRow.innerHTML = `
-  <label class="small">
-    선 투명도
-    <input id="drawLineOpacity" type="range"
-      min="0" max="100" value="100">
-  </label>
-  <span id="drawLineOpacityValue" class="small">100%</span>
-`;
-
-$('drawingToolbar').appendChild(drawingOpacityRow);
-
-const drawLineOpacity = $('drawLineOpacity');
-
-drawLineOpacity.addEventListener('input', () => {
-  $('drawLineOpacityValue').textContent =
-    drawLineOpacity.value + '%';
-
-  const d = drawings.find(x => x.id === selectedDrawing);
-
-  if (!isEditableLine(d) || d.locked || allLocked) return;
-
-  d.opacity = Number(drawLineOpacity.value);
-
-  drawAll();
-  refreshDrawingPriceLines();
-  scheduleSave();
-});
-
-/* 선택한 선의 투명도 불러오기 */
-const previousSyncControlsBatch = syncSelectedControls;
-
-syncSelectedControls = function() {
-  previousSyncControlsBatch();
-
-  const d = drawings.find(x => x.id === selectedDrawing);
-  const enabled = isEditableLine(d) && !d.locked && !allLocked;
-
-  drawLineOpacity.disabled = !enabled;
-
-  if (isEditableLine(d)) {
-    const value = d.opacity == null ? 100 : d.opacity;
-
-    drawLineOpacity.value = value;
-    $('drawLineOpacityValue').textContent = value + '%';
-  }
-};
-
-/* =====================================================
-   그룹 이동 기준값 초기화 및 이동 보정
-===================================================== */
-
-/*
-  기존 2부의 그룹 이동 코드를 보완합니다.
-  새 드래그가 시작되면 이전 드래그의 좌표를 재사용하지 않습니다.
-*/
-
-const previousGroupMove = moveDrawing;
-let groupMoveReference = null;
-
-moveDrawing = function(d, original, dx, dy) {
-  if (groupMoveReference !== original) {
-    groupMoveReference = original;
-
-    drawings.forEach(member => {
-      delete member._groupMoveOrigin;
-    });
-  }
-
-  previousGroupMove(d, original, dx, dy);
-};
-
-/* =====================================================
-   선택 객체의 그룹 전체 선택 보완
-===================================================== */
-
-function selectWholeGroup(id) {
-  const d = drawings.find(x => x.id === id);
-
-  if (!d) return;
-
-  if (!d.groupId) {
-    selectedDrawingIds.add(id);
-    return;
-  }
-
-  drawings.forEach(member => {
-    if (member.groupId === d.groupId) {
-      selectedDrawingIds.add(member.id);
-    }
-  });
-}
-
-/* =====================================================
-   저장 데이터 검사 및 그룹 데이터 유지
-===================================================== */
-
-const previousSerializeFinal = serialize;
-
-serialize = function() {
-  const data = previousSerializeFinal();
-
-  data.drawings = drawings.map(d => {
-    const copy = { ...d };
-
-    delete copy._groupMoveOrigin;
-
-    return copy;
-  });
-
-  data.selectedDrawingIds = [...selectedDrawingIds];
-
-  return data;
-};
-
-/* =====================================================
-   설정 복원 시 다중 선택 및 그룹 복원
-===================================================== */
-
-const previousApplySettingsFinal = applySettings;
-
-applySettings = function(data) {
-  previousApplySettingsFinal(data);
-
-  selectedDrawingIds = new Set(
-    Array.isArray(data.selectedDrawingIds)
-      ? data.selectedDrawingIds.filter(id =>
-          drawings.some(d => d.id === id)
-        )
-      : []
-  );
-
-  syncGroupSelection();
-
-  selectedDrawing = selectedDrawingIds.size
-    ? [...selectedDrawingIds][0]
-    : null;
-
-  drawings.forEach(d => {
-    if (d.groupId && typeof d.groupId !== 'string') {
-      delete d.groupId;
-    }
-
-    if (d.opacity == null) {
-      d.opacity = 100;
-    }
-
-    delete d._groupMoveOrigin;
-  });
-
-  renderDrawingList();
-  syncSelectedControls();
-  drawAll();
-  refreshDrawingPriceLines();
-};
-
-/* =====================================================
-   드로잉 선 투명도 실제 표시 적용
-===================================================== */
-
-/*
-  기존 드로잉 렌더링 함수의 투명도를 적용합니다.
-  텍스트와 측정값은 기존 표시를 유지합니다.
-*/
-
-const previousDrawAllFinal = drawAll;
-
-drawAll = function() {
-  previousDrawAllFinal();
-
-  if (!ctx || drawHidden) return;
-
-  const rect = chartEl.getBoundingClientRect();
-  const w = rect.width;
-  const h = rect.height;
-
-  drawings.forEach(d => {
-    if (!isEditableLine(d)) return;
-
-    const a = pointFor(d);
-    const b = d.b ? pointForAnchor(d.b) : null;
-
-    if (a.x == null || a.y == null) return;
-
-    const opacity = d.opacity == null ? 100 : d.opacity;
-
-    ctx.save();
-
-    ctx.globalAlpha = Math.max(0, Math.min(100, opacity)) / 100;
-    ctx.strokeStyle = d.color || '#facc15';
-    ctx.lineWidth = safeLineWidth(d.width, 1);
-    ctx.lineCap = 'round';
-
-    if (d.type === 'vertical') {
-      ctx.beginPath();
-      ctx.moveTo(a.x, 0);
-      ctx.lineTo(a.x, h);
-      ctx.stroke();
-    }
-    else if (d.type === 'horizontal' || d.type === 'ray') {
-      ctx.beginPath();
-      ctx.moveTo(d.type === 'ray' ? a.x : 0, a.y);
-      ctx.lineTo(w, a.y);
-      ctx.stroke();
-    }
-    else if (b && b.x != null && b.y != null) {
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-
-    ctx.restore();
-  });
-};
-
-/* =====================================================
-   수평선 가격축 투명도 반영
-===================================================== */
-
-const previousRefreshPriceLinesFinal = refreshDrawingPriceLines;
-
-refreshDrawingPriceLines = function() {
-  previousRefreshPriceLinesFinal();
-
-  /*
-    Lightweight Charts 가격축 선은 색상과 굵기를 적용합니다.
-    RGBA 색상으로 투명도를 반영합니다.
-  */
-
-  for (const [id, priceLine] of drawingPriceLines.entries()) {
-    const d = drawings.find(x => x.id === id);
-
-    if (!d) continue;
-
-    const opacity = d.opacity == null ? 100 : d.opacity;
-
-    try {
-      priceLine.applyOptions({
-        color: hexToRgba(d.color || '#facc15', opacity),
-        lineWidth: safeLineWidth(d.width, 1)
-      });
-    } catch (e) {}
-  }
-};
-
-/* =====================================================
-   선택된 객체의 기본 스타일 설정
-===================================================== */
-
-const previousLineStyleUpdateFinal = updateSelectedLineStyle;
-
-updateSelectedLineStyle = function() {
-  previousLineStyleUpdateFinal();
-
-  const d = drawings.find(x => x.id === selectedDrawing);
-
-  if (!isEditableLine(d) || d.locked || allLocked) return;
-
-  d.opacity = Number(drawLineOpacity.value);
-
-  refreshDrawingPriceLines();
-  drawAll();
-  scheduleSave();
-};
-
-/* =====================================================
-   최종 UI 및 저장 갱신
-===================================================== */
-
-renderDrawingList();
-syncSelectedControls();
-applyIndicatorOpacity();
-refreshDrawingPriceLines();
-drawAll();
-drawCloud();
-scheduleSave();
-
-/* 추가 기능 3부 완료 */
-  
-restoreLocal();
-updateCloudOpacityLabels();
-setPaneHeight();
-resizeCanvas();
-syncSelectedControls();
-load();
-
+new ResizeObserver(redraw).observe($('chart'));
+
+/* ===== 시작 ===== */
+try{
+ $('syncCode').value=localStorage.getItem(CODE_STORE)||'';
+ const saved=localStorage.getItem(STORE);
+ if(saved)apply(JSON.parse(saved));
+}catch(e){console.warn('복원 실패',e)}
+syncHeader();applyStyles();setTool('none');load();
 })();
 </script>
 </body>
