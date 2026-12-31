@@ -1,26 +1,25 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>코인 차트 - 현물 / 선물</title>
+<title>코인 차트</title>
+
 <style>
-:root {
+:root{
   --bg:#12161c;
   --panel:#1a2029;
   --line:#2a3340;
   --text:#e6ebf2;
   --muted:#8b96a5;
-  --up:#f0455a;
-  --down:#3b82f6;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
   background:var(--bg);
   color:var(--text);
-  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   display:flex;
   flex-direction:column;
   height:100dvh;
@@ -28,9 +27,9 @@ body{
 header{
   display:flex;
   flex-wrap:wrap;
-  gap:8px;
+  gap:7px;
   align-items:center;
-  padding:10px 12px;
+  padding:9px;
   background:var(--panel);
   border-bottom:1px solid var(--line);
 }
@@ -42,41 +41,52 @@ button,select{
   background:transparent;
   border:1px solid var(--line);
   border-radius:6px;
-  padding:6px 10px;
+  padding:7px 9px;
   cursor:pointer;
 }
-button:hover,select:hover{border-color:var(--muted)}
 select{background:var(--bg)}
+button:hover,select:hover{border-color:#8793a3}
 .group{display:flex}
-.group button{border-radius:0;margin-left:-1px}
-.group button:first-child{border-radius:6px 0 0 6px;margin-left:0}
-.group button:last-child{border-radius:0 6px 6px 0}
+.group button{
+  border-radius:0;
+  margin-left:-1px;
+}
+.group button:first-child{
+  border-radius:6px 0 0 6px;
+  margin-left:0;
+}
+.group button:last-child{
+  border-radius:0 6px 6px 0;
+}
 .group button.on{
   background:var(--text);
   color:var(--bg);
-  border-color:var(--text);
 }
 .spacer{flex:1}
 .info{
   display:flex;
   flex-wrap:wrap;
   align-items:baseline;
-  gap:6px 18px;
-  padding:12px 16px 4px;
+  gap:7px 16px;
+  padding:10px 14px 4px;
 }
 #price{
-  font-size:28px;
-  font-weight:700;
+  font-size:26px;
+  font-weight:bold;
   font-variant-numeric:tabular-nums;
 }
-#ohlc{color:var(--muted);font-size:13px}
-#status{font-size:13px;color:var(--muted);margin-left:auto}
+#ohlc{font-size:12px;color:var(--muted)}
+#status{
+  font-size:12px;
+  color:var(--muted);
+  margin-left:auto;
+}
 #status.live:before{content:"● ";color:#2fbf71}
-#status.error{color:var(--up)}
+#status.error{color:#f0455a}
 #chart{
   flex:1;
   min-height:0;
-  margin:4px 0 0;
+  margin-top:4px;
   position:relative;
   overflow:hidden;
 }
@@ -88,69 +98,159 @@ select{background:var(--bg)}
   pointer-events:none;
   z-index:2;
 }
-#indicatorBtn{border-color:#526174}
+#indicatorBtn{border-color:#60748c}
 #indicatorPanel{
   display:none;
   position:absolute;
-  z-index:10;
-  top:10px;
-  right:10px;
-  width:min(350px,calc(100% - 20px));
-  max-height:calc(100% - 20px);
+  z-index:20;
+  top:8px;
+  right:8px;
+  width:min(440px,calc(100% - 16px));
+  max-height:calc(100% - 16px);
   overflow:auto;
   padding:14px;
   background:#1a2029;
-  border:1px solid #394555;
+  border:1px solid #465466;
   border-radius:10px;
-  box-shadow:0 12px 32px #0009;
+  box-shadow:0 12px 32px #000b;
   font-size:13px;
 }
 #indicatorPanel.open{display:block}
-#indicatorPanel h3{margin:0 0 12px;font-size:16px}
-.indicator-section{
-  border-top:1px solid #303b49;
-  padding-top:10px;
-  margin-top:10px;
+#indicatorPanel h3{
+  margin:0 0 12px;
+  font-size:17px;
 }
-.indicator-section strong{display:block;margin-bottom:8px}
-.indicator-row{
+.section{
+  border-top:1px solid #303b49;
+  padding-top:11px;
+  margin-top:12px;
+}
+.section-title{
+  font-weight:bold;
+  font-size:14px;
+  margin-bottom:9px;
+}
+.setting-row{
   display:flex;
   align-items:center;
   gap:7px;
   margin:8px 0;
+  min-height:29px;
 }
-.indicator-row label{flex:1}
-.indicator-row input[type=checkbox]{accent-color:#60a5fa}
-.indicator-row input[type=number]{
-  width:58px;
-  padding:4px;
+.setting-row label{
+  flex:1;
+  min-width:55px;
+}
+.setting-row input[type=checkbox]{
+  accent-color:#60a5fa;
+  width:16px;
+  height:16px;
+  flex-shrink:0;
+}
+.setting-row input[type=number]{
+  width:62px;
+  min-width:0;
+  padding:5px;
   background:#111820;
   border:1px solid #394555;
   border-radius:5px;
 }
-.indicator-row input[type=color]{
-  width:30px;
-  height:25px;
-  padding:0;
-  border:0;
-  background:none;
+.setting-row input[type=color]{
+  width:34px;
+  height:29px;
+  padding:1px;
+  background:#111820;
+  border:1px solid #394555;
+  border-radius:5px;
 }
-.indicator-row select{padding:4px;font-size:12px}
-#rsiReadout{color:#f59e0b;margin-top:8px}
+.setting-row select{
+  padding:5px;
+  font-size:12px;
+}
+.line-row{
+  display:grid;
+  grid-template-columns:25px minmax(45px,1fr) 64px 65px 40px 48px;
+  align-items:center;
+  gap:5px;
+  margin:7px 0;
+}
+.line-row input[type=checkbox]{
+  width:16px;
+  height:16px;
+  accent-color:#60a5fa;
+}
+.line-row input[type=number]{
+  width:100%;
+  min-width:0;
+  padding:5px 3px;
+  background:#111820;
+  border:1px solid #394555;
+  border-radius:5px;
+}
+.line-row input[type=color]{
+  width:36px;
+  height:28px;
+  padding:1px;
+  border:1px solid #394555;
+  background:#111820;
+  border-radius:5px;
+}
+.line-row select{
+  width:100%;
+  min-width:0;
+  padding:5px 2px;
+  font-size:11px;
+}
+.line-heading{
+  display:grid;
+  grid-template-columns:25px minmax(45px,1fr) 64px 65px 40px 48px;
+  gap:5px;
+  color:var(--muted);
+  font-size:10px;
+  margin:7px 0;
+  text-align:center;
+}
+.line-heading span:nth-child(2){text-align:left}
+.hint{
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.5;
+  margin:6px 0;
+}
+#rsiReadout{
+  font-weight:bold;
+  margin:8px 0;
+}
 .panel-actions{
   display:flex;
   justify-content:flex-end;
   gap:7px;
-  margin-top:14px;
+  margin-top:16px;
+}
+.panel-actions button{
+  padding:8px 12px;
 }
 @media(max-width:600px){
-  #price{font-size:22px}
-  #status{margin-left:0;width:100%}
-  header{gap:6px;padding:8px}
-  header button,header select{font-size:12px;padding:6px 8px}
+  header{gap:5px;padding:7px}
+  header button,header select{
+    font-size:12px;
+    padding:6px 7px;
+  }
+  #price{font-size:21px}
+  #status{width:100%;margin-left:0}
+  #indicatorPanel{padding:11px}
+  .line-row{
+    grid-template-columns:22px minmax(35px,1fr) 54px 57px 34px 43px;
+    gap:4px;
+  }
+  .line-heading{
+    grid-template-columns:22px minmax(35px,1fr) 54px 57px 34px 43px;
+    gap:4px;
+  }
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -159,7 +259,7 @@ select{background:var(--bg)}
     <button data-market="futures">선물</button>
   </div>
 
-  <select id="symbolSelect" aria-label="종목 선택"></select>
+  <select id="symbolSelect"></select>
 
   <div class="group" id="intervalGroup"></div>
 
@@ -181,102 +281,140 @@ select{background:var(--bg)}
   <div id="indicatorPanel">
     <h3>차트 지표 설정</h3>
 
-    <div class="indicator-section">
-      <strong>일목균형표</strong>
+    <!-- 일목균형표 -->
+    <div class="section">
+      <div class="section-title">일목균형표</div>
 
-      <div class="indicator-row">
+      <div class="line-heading">
+        <span>ON</span><span>선 종류</span>
+        <span>기간</span><span>굵기</span>
+        <span>색상</span><span></span>
+      </div>
+
+      <div class="line-row">
         <input id="showTenkan" type="checkbox" checked>
-        <label for="showTenkan">전환선</label>
+        <label>전환선</label>
         <input id="tenkanLen" type="number" min="1" value="9">
+        <input id="tenkanWidth" type="number" min="1" max="4" value="1" title="굵기">
+        <input id="tenkanColor" type="color" value="#2962ff">
+        <span></span>
       </div>
 
-      <div class="indicator-row">
+      <div class="line-row">
         <input id="showKijun" type="checkbox" checked>
-        <label for="showKijun">기준선</label>
+        <label>기준선</label>
         <input id="kijunLen" type="number" min="1" value="26">
+        <input id="kijunWidth" type="number" min="1" max="4" value="1">
+        <input id="kijunColor" type="color" value="#f23645">
+        <span></span>
       </div>
 
-      <div class="indicator-row">
+      <div class="line-row">
         <input id="showSpanA" type="checkbox" checked>
-        <label for="showSpanA">선행스팬 A</label>
+        <label>선행스팬 A</label>
+        <span></span>
+        <input id="spanAWidth" type="number" min="1" max="4" value="1">
+        <input id="spanAColor" type="color" value="#089981">
+        <span></span>
       </div>
 
-      <div class="indicator-row">
+      <div class="line-row">
         <input id="showSpanB" type="checkbox" checked>
-        <label for="showSpanB">선행스팬 B</label>
+        <label>선행스팬 B</label>
         <input id="spanBLen" type="number" min="1" value="52">
+        <input id="spanBWidth" type="number" min="1" max="4" value="1">
+        <input id="spanBColor" type="color" value="#f23645">
+        <span></span>
       </div>
 
-      <div class="indicator-row">
+      <div class="line-row">
+        <input id="showChikou" type="checkbox" checked>
+        <label>후행스팬</label>
+        <span></span>
+        <input id="chikouWidth" type="number" min="1" max="4" value="1">
+        <input id="chikouColor" type="color" value="#ab47bc">
+        <span></span>
+      </div>
+
+      <div class="setting-row">
         <input id="showCloud" type="checkbox" checked>
         <label for="showCloud">구름대 채우기</label>
-        <input id="displace" type="number" min="1" value="26" title="선행 이동 봉 수">
+        <label>이동 봉</label>
+        <input id="displace" type="number" min="1" value="26">
       </div>
 
-      <div class="indicator-row">
-        <input id="showChikou" type="checkbox" checked>
-        <label for="showChikou">후행스팬</label>
+      <div class="setting-row">
+        <label>상승 구름 색상</label>
+        <input id="cloudUpColor" type="color" value="#089981">
+        <label>하락 구름 색상</label>
+        <input id="cloudDownColor" type="color" value="#f23645">
+      </div>
+
+      <div class="setting-row">
+        <label>구름 투명도</label>
+        <input id="cloudOpacity" type="number" min="0" max="100" value="18">
+        <span>%</span>
       </div>
     </div>
 
-    <div class="indicator-section">
-      <strong>Supertrend</strong>
-      <div class="indicator-row">
+    <!-- Supertrend -->
+    <div class="section">
+      <div class="section-title">Supertrend</div>
+
+      <div class="setting-row">
         <input id="showSupertrend" type="checkbox" checked>
         <label for="showSupertrend">표시</label>
-      </div>
-      <div class="indicator-row">
         <label>ATR 기간</label>
         <input id="atrLen" type="number" min="1" value="10">
         <label>배수</label>
         <input id="factor" type="number" min="0.1" step="0.1" value="3">
       </div>
-    </div>
 
-    <div class="indicator-section">
-      <strong>이동평균선</strong>
-
-      <div class="indicator-row">
-        <input id="showMA20" type="checkbox" checked>
-        <label for="showMA20">MA20</label>
-        <input id="ma20Len" type="number" min="1" value="20">
-        <select id="ma20Type"><option>SMA</option><option>EMA</option></select>
-        <input id="ma20Color" type="color" value="#eab308">
-      </div>
-
-      <div class="indicator-row">
-        <input id="showMA50" type="checkbox" checked>
-        <label for="showMA50">MA50</label>
-        <input id="ma50Len" type="number" min="1" value="50">
-        <select id="ma50Type"><option>SMA</option><option>EMA</option></select>
-        <input id="ma50Color" type="color" value="#3b82f6">
-      </div>
-
-      <div class="indicator-row">
-        <input id="showMA100" type="checkbox" checked>
-        <label for="showMA100">MA100</label>
-        <input id="ma100Len" type="number" min="1" value="100">
-        <select id="ma100Type"><option>SMA</option><option>EMA</option></select>
-        <input id="ma100Color" type="color" value="#f97316">
-      </div>
-
-      <div class="indicator-row">
-        <input id="showMA200" type="checkbox" checked>
-        <label for="showMA200">MA200</label>
-        <input id="ma200Len" type="number" min="1" value="200">
-        <select id="ma200Type"><option>SMA</option><option>EMA</option></select>
-        <input id="ma200Color" type="color" value="#a855f7">
+      <div class="setting-row">
+        <label>상승 색상</label>
+        <input id="superUpColor" type="color" value="#22c55e">
+        <label>하락 색상</label>
+        <input id="superDownColor" type="color" value="#ef4444">
+        <label>굵기</label>
+        <input id="superWidth" type="number" min="1" max="4" value="2">
       </div>
     </div>
 
-    <div class="indicator-section">
-      <strong>RSI</strong>
-      <div class="indicator-row">
+    <!-- 이동평균선 -->
+    <div class="section">
+      <div class="section-title">이동평균선 - 최대 10개</div>
+      <div class="hint">
+        기간에 원하는 숫자를 입력하면 돼. 예: 10, 20, 60, 120, 200.
+        각 선의 설정은 서로 독립적으로 변경할 수 있어.
+      </div>
+
+      <div class="line-heading">
+        <span>ON</span><span>이평선</span>
+        <span>기간</span><span>종류</span>
+        <span>색상</span><span>굵기</span>
+      </div>
+
+      <div id="maSettings"></div>
+    </div>
+
+    <!-- RSI -->
+    <div class="section">
+      <div class="section-title">RSI</div>
+
+      <div class="setting-row">
         <input id="showRSI" type="checkbox">
         <label for="showRSI">RSI 값 표시</label>
+        <label>기간</label>
         <input id="rsiLen" type="number" min="1" value="15">
       </div>
+
+      <div class="setting-row">
+        <label>RSI 숫자 색상</label>
+        <input id="rsiColor" type="color" value="#f59e0b">
+      </div>
+
       <div id="rsiReadout">RSI: -</div>
+      <div class="hint">현재 RSI 숫자를 차트 상단 정보 영역에 표시해.</div>
     </div>
 
     <div class="panel-actions">
@@ -296,6 +434,10 @@ select{background:var(--bg)}
 // ======================================
 // 기본 설정
 // ======================================
+
+var $ = function(id){
+  return document.getElementById(id);
+};
 
 var SYMBOLS = [
   'BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT',
@@ -341,9 +483,49 @@ var rows = [];
 var socket = null;
 var token = 0;
 
-var $ = function(id){
-  return document.getElementById(id);
-};
+// ======================================
+// 이동평균선 설정 UI 10개 생성
+// ======================================
+
+var maDefaults = [
+  {period:20,type:'SMA',color:'#eab308',width:2,show:true},
+  {period:50,type:'SMA',color:'#3b82f6',width:2,show:true},
+  {period:100,type:'SMA',color:'#f97316',width:2,show:true},
+  {period:200,type:'SMA',color:'#a855f7',width:2,show:true},
+  {period:'',type:'SMA',color:'#22c55e',width:1,show:false},
+  {period:'',type:'SMA',color:'#ec4899',width:1,show:false},
+  {period:'',type:'SMA',color:'#06b6d4',width:1,show:false},
+  {period:'',type:'SMA',color:'#f97316',width:1,show:false},
+  {period:'',type:'SMA',color:'#a3e635',width:1,show:false},
+  {period:'',type:'SMA',color:'#d946ef',width:1,show:false}
+];
+
+var maLines = [];
+
+function buildMASettings(){
+  var html = '';
+
+  for(var i=0;i<10;i++){
+    var d = maDefaults[i];
+
+    html +=
+      '<div class="line-row">'+
+        '<input type="checkbox" id="maShow'+i+'" '+(d.show?'checked':'')+'>'+
+        '<label for="maPeriod'+i+'">선 '+(i+1)+'</label>'+
+        '<input type="number" min="1" id="maPeriod'+i+'" value="'+d.period+'" placeholder="기간">'+
+        '<select id="maType'+i+'">'+
+          '<option value="SMA">SMA</option>'+
+          '<option value="EMA">EMA</option>'+
+        '</select>'+
+        '<input type="color" id="maColor'+i+'" value="'+d.color+'">'+
+        '<input type="number" min="1" max="4" id="maWidth'+i+'" value="'+d.width+'">'+
+      '</div>';
+  }
+
+  $('maSettings').innerHTML = html;
+}
+
+buildMASettings();
 
 // ======================================
 // 차트 생성
@@ -382,7 +564,7 @@ volumeSeries.priceScale().applyOptions({
 });
 
 // ======================================
-// 지표 시리즈
+// 선 생성
 // ======================================
 
 function createLine(color,width){
@@ -396,25 +578,24 @@ function createLine(color,width){
 }
 
 var lines = {
-  tenkan:createLine('#2962FF'),
-  kijun:createLine('#F23645'),
+  tenkan:createLine('#2962ff'),
+  kijun:createLine('#f23645'),
   spanA:createLine('#089981'),
-  spanB:createLine('#F23645'),
-  chikou:createLine('#AB47BC'),
-  supertrend:createLine('#22c55e',2),
-  ma20:createLine('#eab308',2),
-  ma50:createLine('#3b82f6',2),
-  ma100:createLine('#f97316',2),
-  ma200:createLine('#a855f7',2)
+  spanB:createLine('#f23645'),
+  chikou:createLine('#ab47bc'),
+  supertrend:createLine('#22c55e',2)
 };
+
+for(var mi=0;mi<10;mi++){
+  maLines.push(createLine(maDefaults[mi].color,maDefaults[mi].width));
+}
 
 var cloudCanvas = $('cloudCanvas');
 var cloudCtx = cloudCanvas.getContext('2d');
-
 var cloudPoints = [];
 
 // ======================================
-// 시간 및 가격 도우미
+// 시간 / 가격
 // ======================================
 
 function toLocalTime(ms){
@@ -435,7 +616,7 @@ function intervalSeconds(){
 }
 
 function fmtPrice(p){
-  var d = p >= 100 ? 2 : p >= 1 ? 4 : 6;
+  var d = p>=100 ? 2 : p>=1 ? 4 : 6;
 
   return p.toLocaleString('en-US',{
     minimumFractionDigits:d,
@@ -444,7 +625,7 @@ function fmtPrice(p){
 }
 
 function setPrecision(p){
-  var d = p >= 100 ? 2 : p >= 1 ? 4 : 6;
+  var d = p>=100 ? 2 : p>=1 ? 4 : 6;
 
   candleSeries.applyOptions({
     priceFormat:{
@@ -457,7 +638,7 @@ function setPrecision(p){
 
 function volColor(r){
   var c = COLORS[state.colorMode];
-  return (r.close >= r.open ? c.up : c.down)+'88';
+  return (r.close>=r.open ? c.up : c.down)+'88';
 }
 
 function showCandle(r){
@@ -465,7 +646,7 @@ function showCandle(r){
 
   $('price').textContent = fmtPrice(r.close);
   $('price').style.color =
-    r.close >= r.open ? c.up : c.down;
+    r.close>=r.open ? c.up : c.down;
 
   $('ohlc').textContent =
     '시 '+fmtPrice(r.open)+
@@ -520,7 +701,7 @@ function applyColors(){
 // ======================================
 
 function midpoint(index,period){
-  if(index+1 < period) return null;
+  if(index+1<period) return null;
 
   var high = -Infinity;
   var low = Infinity;
@@ -531,6 +712,13 @@ function midpoint(index,period){
   }
 
   return (high+low)/2;
+}
+
+function lineOptions(id){
+  return {
+    color:$(id+'Color').value,
+    lineWidth:Math.min(4,Math.max(1,Number($(id+'Width').value)||1))
+  };
 }
 
 function calculateIchimoku(){
@@ -546,38 +734,31 @@ function calculateIchimoku(){
     1,Number($('displace').value)||26
   );
 
-  for(var i=0;i<n;i++){
-    tenkan[i] = midpoint(
-      i,Math.max(1,Number($('tenkanLen').value)||9)
-    );
+  var tenkanLen = Math.max(1,Number($('tenkanLen').value)||9);
+  var kijunLen = Math.max(1,Number($('kijunLen').value)||26);
+  var spanBLen = Math.max(1,Number($('spanBLen').value)||52);
 
-    kijun[i] = midpoint(
-      i,Math.max(1,Number($('kijunLen').value)||26)
-    );
+  for(var i=0;i<n;i++){
+    tenkan[i] = midpoint(i,tenkanLen);
+    kijun[i] = midpoint(i,kijunLen);
 
     spanA[i] =
-      tenkan[i] !== null && kijun[i] !== null
+      tenkan[i]!==null && kijun[i]!==null
         ? (tenkan[i]+kijun[i])/2
         : null;
 
-    spanB[i] = midpoint(
-      i,Math.max(1,Number($('spanBLen').value)||52)
-    );
-
+    spanB[i] = midpoint(i,spanBLen);
     chikou[i] = rows[i].close;
   }
 
   var sec = intervalSeconds();
-
-  var times = rows.map(function(r){
-    return r.time;
-  });
+  var times = rows.map(function(r){return r.time;});
 
   function makeData(values,shift){
     var result = [];
 
     for(var i=0;i<values.length;i++){
-      if(values[i] === null) continue;
+      if(values[i]===null) continue;
 
       result.push({
         time:times[i]+sec*shift,
@@ -588,6 +769,12 @@ function calculateIchimoku(){
     return result;
   }
 
+  lines.tenkan.applyOptions(lineOptions('tenkan'));
+  lines.kijun.applyOptions(lineOptions('kijun'));
+  lines.spanA.applyOptions(lineOptions('spanA'));
+  lines.spanB.applyOptions(lineOptions('spanB'));
+  lines.chikou.applyOptions(lineOptions('chikou'));
+
   lines.tenkan.setData(
     $('showTenkan').checked ? makeData(tenkan,0) : []
   );
@@ -597,24 +784,21 @@ function calculateIchimoku(){
   );
 
   lines.spanA.setData(
-    $('showSpanA').checked
-      ? makeData(spanA,displacement) : []
+    $('showSpanA').checked ? makeData(spanA,displacement) : []
   );
 
   lines.spanB.setData(
-    $('showSpanB').checked
-      ? makeData(spanB,displacement) : []
+    $('showSpanB').checked ? makeData(spanB,displacement) : []
   );
 
   lines.chikou.setData(
-    $('showChikou').checked
-      ? makeData(chikou,-displacement) : []
+    $('showChikou').checked ? makeData(chikou,-displacement) : []
   );
 
   cloudPoints = [];
 
   for(var j=0;j<n;j++){
-    if(spanA[j] === null || spanB[j] === null) continue;
+    if(spanA[j]===null || spanB[j]===null) continue;
 
     cloudPoints.push({
       time:times[j]+sec*displacement,
@@ -627,13 +811,23 @@ function calculateIchimoku(){
 }
 
 // ======================================
-// 일목균형표 구름대
+// 구름대 렌더링
 // ======================================
+
+function hexToRgba(hex,alpha){
+  var h = hex.replace('#','');
+
+  var r = parseInt(h.substring(0,2),16);
+  var g = parseInt(h.substring(2,4),16);
+  var b = parseInt(h.substring(4,6),16);
+
+  return 'rgba('+r+','+g+','+b+','+alpha+')';
+}
 
 function drawCloud(){
   var width = $('chart').clientWidth;
   var height = $('chart').clientHeight;
-  var dpr = window.devicePixelRatio || 1;
+  var dpr = window.devicePixelRatio||1;
 
   cloudCanvas.width = Math.round(width*dpr);
   cloudCanvas.height = Math.round(height*dpr);
@@ -645,6 +839,13 @@ function drawCloud(){
 
   var scale = chart.timeScale();
 
+  var upColor = $('cloudUpColor').value;
+  var downColor = $('cloudDownColor').value;
+
+  var opacity = Math.min(
+    100,Math.max(0,Number($('cloudOpacity').value)||0)
+  )/100;
+
   for(var i=1;i<cloudPoints.length;i++){
     var p0 = cloudPoints[i-1];
     var p1 = cloudPoints[i];
@@ -654,18 +855,16 @@ function drawCloud(){
 
     var ya0 = candleSeries.priceToCoordinate(p0.a);
     var ya1 = candleSeries.priceToCoordinate(p1.a);
-
     var yb0 = candleSeries.priceToCoordinate(p0.b);
     var yb1 = candleSeries.priceToCoordinate(p1.b);
 
     if([
       x0,x1,ya0,ya1,yb0,yb1
     ].some(function(v){
-      return v === null || !Number.isFinite(v);
+      return v===null || !Number.isFinite(v);
     })) continue;
 
     cloudCtx.beginPath();
-
     cloudCtx.moveTo(x0,ya0);
     cloudCtx.lineTo(x1,ya1);
     cloudCtx.lineTo(x1,yb1);
@@ -673,16 +872,16 @@ function drawCloud(){
     cloudCtx.closePath();
 
     cloudCtx.fillStyle =
-      (p0.a >= p0.b && p1.a >= p1.b)
-        ? 'rgba(8,153,129,0.18)'
-        : 'rgba(242,54,69,0.18)';
+      (p0.a>=p0.b && p1.a>=p1.b)
+        ? hexToRgba(upColor,opacity)
+        : hexToRgba(downColor,opacity);
 
     cloudCtx.fill();
   }
 }
 
 // ======================================
-// 이동평균선
+// 이동평균선 계산
 // ======================================
 
 function movingAverage(values,period,type){
@@ -692,19 +891,19 @@ function movingAverage(values,period,type){
   var alpha = 2/(period+1);
 
   for(var i=0;i<values.length;i++){
-    if(type === 'EMA'){
-      ema = ema === null
+    if(type==='EMA'){
+      ema = ema===null
         ? values[i]
         : values[i]*alpha+ema*(1-alpha);
 
-      result.push(i >= period-1 ? ema : null);
+      result.push(i>=period-1 ? ema : null);
     }else{
       sum += values[i];
 
-      if(i >= period) sum -= values[i-period];
+      if(i>=period) sum -= values[i-period];
 
       result.push(
-        i >= period-1 ? sum/period : null
+        i>=period-1 ? sum/period : null
       );
     }
   }
@@ -716,7 +915,7 @@ function valuesToSeries(values){
   var result = [];
 
   for(var i=0;i<values.length;i++){
-    if(values[i] === null || !Number.isFinite(values[i])) continue;
+    if(values[i]===null || !Number.isFinite(values[i])) continue;
 
     result.push({
       time:rows[i].time,
@@ -728,40 +927,48 @@ function valuesToSeries(values){
 }
 
 function calculateMA(){
-  ['20','50','100','200'].forEach(function(n){
-    var period = Math.max(
-      1,Number($('ma'+n+'Len').value)||Number(n)
+  var closes = rows.map(function(r){return r.close;});
+
+  for(var i=0;i<10;i++){
+    var period = Number($('maPeriod'+i).value);
+    var enabled = $('maShow'+i).checked;
+
+    var color = $('maColor'+i).value;
+    var width = Math.min(
+      4,Math.max(1,Number($('maWidth'+i).value)||1)
     );
 
-    var type = $('ma'+n+'Type').value;
+    var type = $('maType'+i).value;
+
+    maLines[i].applyOptions({
+      color:color,
+      lineWidth:width
+    });
+
+    if(!enabled || !period || period<1){
+      maLines[i].setData([]);
+      continue;
+    }
 
     var values = movingAverage(
-      rows.map(function(r){return r.close;}),
-      period,
+      closes,
+      Math.floor(period),
       type
     );
 
-    lines['ma'+n].applyOptions({
-      color:$('ma'+n+'Color').value
-    });
-
-    lines['ma'+n].setData(
-      $('showMA'+n).checked
-        ? valuesToSeries(values)
-        : []
-    );
-  });
+    maLines[i].setData(valuesToSeries(values));
+  }
 }
 
 // ======================================
-// ATR / Supertrend
+// Supertrend
 // ======================================
 
 function calculateSupertrend(){
   var n = rows.length;
 
   var length = Math.max(
-    1,Number($('atrLen').value)||10
+    1,Math.floor(Number($('atrLen').value)||10)
   );
 
   var factor = Math.max(
@@ -776,7 +983,8 @@ function calculateSupertrend(){
   var result = [];
 
   for(var i=0;i<n;i++){
-    var previousClose = i ? rows[i-1].close : rows[i].close;
+    var previousClose =
+      i ? rows[i-1].close : rows[i].close;
 
     tr[i] = Math.max(
       rows[i].high-rows[i].low,
@@ -784,18 +992,18 @@ function calculateSupertrend(){
       Math.abs(rows[i].low-previousClose)
     );
 
-    if(i === length-1){
+    if(i===length-1){
       var total = 0;
 
-      for(var j=0;j<length;j++) total += tr[j];
+      for(var j=0;j<length;j++) total+=tr[j];
 
       atr[i] = total/length;
-    }else if(i >= length){
+    }else if(i>=length){
       atr[i] =
         (atr[i-1]*(length-1)+tr[i])/length;
     }
 
-    if(atr[i] === undefined){
+    if(atr[i]===undefined){
       result[i] = null;
       direction[i] = 1;
       continue;
@@ -806,45 +1014,51 @@ function calculateSupertrend(){
     var basicUpper = mid+factor*atr[i];
     var basicLower = mid-factor*atr[i];
 
-    if(i === length-1){
+    if(i===length-1){
       upper[i] = basicUpper;
       lower[i] = basicLower;
       direction[i] = 1;
     }else{
       upper[i] =
-        basicUpper < upper[i-1] ||
-        rows[i-1].close > upper[i-1]
+        basicUpper<upper[i-1] ||
+        rows[i-1].close>upper[i-1]
           ? basicUpper : upper[i-1];
 
       lower[i] =
-        basicLower > lower[i-1] ||
-        rows[i-1].close < lower[i-1]
+        basicLower>lower[i-1] ||
+        rows[i-1].close<lower[i-1]
           ? basicLower : lower[i-1];
 
       direction[i] =
-        direction[i-1] === 1
-          ? (rows[i].close > upper[i] ? -1 : 1)
-          : (rows[i].close < lower[i] ? 1 : -1);
+        direction[i-1]===1
+          ? (rows[i].close>upper[i] ? -1 : 1)
+          : (rows[i].close<lower[i] ? 1 : -1);
     }
 
-    result[i] = direction[i] === -1
-      ? lower[i]
-      : upper[i];
+    result[i] =
+      direction[i]===-1 ? lower[i] : upper[i];
   }
+
+  var upColor = $('superUpColor').value;
+  var downColor = $('superDownColor').value;
 
   var data = [];
 
   for(var k=0;k<n;k++){
-    if(result[k] === null) continue;
+    if(result[k]===null) continue;
 
     data.push({
       time:rows[k].time,
       value:result[k],
-      color:direction[k] === -1
-        ? '#22c55e'
-        : '#ef4444'
+      color:direction[k]===-1 ? upColor : downColor
     });
   }
+
+  lines.supertrend.applyOptions({
+    lineWidth:Math.min(
+      4,Math.max(1,Number($('superWidth').value)||2)
+    )
+  });
 
   lines.supertrend.setData(
     $('showSupertrend').checked ? data : []
@@ -852,15 +1066,20 @@ function calculateSupertrend(){
 }
 
 // ======================================
-// RSI
+// RSI 계산
 // ======================================
 
 function calculateRSI(){
   var period = Math.max(
-    1,Number($('rsiLen').value)||15
+    1,Math.floor(Number($('rsiLen').value)||15)
   );
 
-  if(rows.length <= period){
+  $('rsiReadout').style.display =
+    $('showRSI').checked ? 'block' : 'none';
+
+  $('rsiReadout').style.color = $('rsiColor').value;
+
+  if(rows.length<=period){
     $('rsiReadout').textContent = 'RSI: -';
     return;
   }
@@ -888,19 +1107,16 @@ function calculateRSI(){
       (avgLoss*(period-1)+Math.max(-diff,0))/period;
   }
 
-  var rsi = avgLoss === 0
+  var rsi = avgLoss===0
     ? 100
     : 100-100/(1+avgGain/avgLoss);
 
   $('rsiReadout').textContent =
     'RSI('+period+'): '+rsi.toFixed(2);
-
-  $('rsiReadout').style.display =
-    $('showRSI').checked ? 'block' : 'none';
 }
 
 // ======================================
-// 전체 지표 갱신
+// 모든 지표 갱신
 // ======================================
 
 function updateIndicators(){
@@ -925,16 +1141,11 @@ var resizeObserver = new ResizeObserver(function(){
 
 resizeObserver.observe($('chart'));
 
-chart.timeScale().subscribeVisibleTimeRangeChange(function(){
-  drawCloud();
-});
-
-chart.timeScale().subscribeVisibleLogicalRangeChange(function(){
-  drawCloud();
-});
+chart.timeScale().subscribeVisibleTimeRangeChange(drawCloud);
+chart.timeScale().subscribeVisibleLogicalRangeChange(drawCloud);
 
 // ======================================
-// 마우스 십자선
+// 십자선
 // ======================================
 
 chart.subscribeCrosshairMove(function(param){
@@ -944,7 +1155,7 @@ chart.subscribeCrosshairMove(function(param){
   }
 
   for(var i=rows.length-1;i>=0;i--){
-    if(rows[i].time === param.time){
+    if(rows[i].time===param.time){
       showCandle(rows[i]);
       return;
     }
@@ -974,11 +1185,11 @@ function openSocket(id){
   socket = ws;
 
   ws.onopen = function(){
-    if(id === token) setStatus('실시간 연결됨','live');
+    if(id===token) setStatus('실시간 연결됨','live');
   };
 
   ws.onmessage = function(ev){
-    if(id !== token) return;
+    if(id!==token) return;
 
     var k = JSON.parse(ev.data).k;
     if(!k) return;
@@ -994,12 +1205,12 @@ function openSocket(id){
 
     var last = rows[rows.length-1];
 
-    if(last && last.time === r.time){
+    if(last && last.time===r.time){
       rows[rows.length-1] = r;
     }else{
       rows.push(r);
 
-      if(rows.length > 500){
+      if(rows.length>500){
         rows.shift();
       }
     }
@@ -1023,18 +1234,16 @@ function openSocket(id){
   };
 
   ws.onerror = function(){
-    if(id === token){
-      setStatus('실시간 연결 오류','error');
-    }
+    if(id===token) setStatus('실시간 연결 오류','error');
   };
 
   ws.onclose = function(){
-    if(id !== token) return;
+    if(id!==token) return;
 
     setStatus('연결이 끊겼어요. 재연결 중...','error');
 
     setTimeout(function(){
-      if(id === token) openSocket(id);
+      if(id===token) openSocket(id);
     },3000);
   };
 }
@@ -1064,7 +1273,7 @@ async function load(){
 
     var data = await response.json();
 
-    if(id !== token) return;
+    if(id!==token) return;
 
     rows = data.map(function(k){
       return {
@@ -1077,7 +1286,7 @@ async function load(){
       };
     });
 
-    if(!rows.length) throw new Error('No data');
+    if(!rows.length) throw new Error('데이터 없음');
 
     setPrecision(rows[rows.length-1].close);
 
@@ -1109,7 +1318,7 @@ async function load(){
     openSocket(id);
 
   }catch(e){
-    if(id !== token) return;
+    if(id!==token) return;
 
     console.error(e);
 
@@ -1150,9 +1359,7 @@ INTERVALS.forEach(function(interval){
   button.textContent = interval;
   button.dataset.interval = interval;
 
-  if(interval === state.interval){
-    button.className = 'on';
-  }
+  if(interval===state.interval) button.className = 'on';
 
   $('intervalGroup').appendChild(button);
 });
@@ -1167,7 +1374,7 @@ $('intervalGroup').addEventListener('click',function(e){
   Array.prototype.forEach.call(
     $('intervalGroup').children,
     function(el){
-      el.className = el === button ? 'on' : '';
+      el.className = el===button ? 'on' : '';
     }
   );
 
@@ -1188,7 +1395,7 @@ $('marketGroup').addEventListener('click',function(e){
   Array.prototype.forEach.call(
     $('marketGroup').children,
     function(el){
-      el.className = el === button ? 'on' : '';
+      el.className = el===button ? 'on' : '';
     }
   );
 
@@ -1196,18 +1403,18 @@ $('marketGroup').addEventListener('click',function(e){
 });
 
 // ======================================
-// 캔들 색상 전환
+// 캔들 색상
 // ======================================
 
 $('colorBtn').addEventListener('click',function(){
   state.colorMode =
-    state.colorMode === 'kr' ? 'global' : 'kr';
+    state.colorMode==='kr' ? 'global' : 'kr';
 
   applyColors();
 });
 
 // ======================================
-// 지표 설정 패널
+// 설정 패널
 // ======================================
 
 $('indicatorBtn').addEventListener('click',function(){
@@ -1218,15 +1425,10 @@ $('closeIndicators').addEventListener('click',function(){
   $('indicatorPanel').classList.remove('open');
 });
 
-// 모든 설정 입력 변경 시 즉시 갱신
-Array.prototype.forEach.call(
-  $('indicatorPanel').querySelectorAll('input,select'),
-  function(el){
-    el.addEventListener('change',function(){
-      updateIndicators();
-    });
-  }
-);
+// 모든 설정 변경 시 즉시 갱신
+$('indicatorPanel').addEventListener('change',function(){
+  updateIndicators();
+});
 
 // ======================================
 // 기본 설정 복원
@@ -1239,17 +1441,26 @@ $('resetIndicators').addEventListener('click',function(){
     kijunLen:26,
     spanBLen:52,
     displace:26,
+    tenkanWidth:1,
+    kijunWidth:1,
+    spanAWidth:1,
+    spanBWidth:1,
+    chikouWidth:1,
+    tenkanColor:'#2962ff',
+    kijunColor:'#f23645',
+    spanAColor:'#089981',
+    spanBColor:'#f23645',
+    chikouColor:'#ab47bc',
+    cloudUpColor:'#089981',
+    cloudDownColor:'#f23645',
+    cloudOpacity:18,
     atrLen:10,
     factor:3,
+    superUpColor:'#22c55e',
+    superDownColor:'#ef4444',
+    superWidth:2,
     rsiLen:15,
-    ma20Len:20,
-    ma50Len:50,
-    ma100Len:100,
-    ma200Len:200,
-    ma20Color:'#eab308',
-    ma50Color:'#3b82f6',
-    ma100Color:'#f97316',
-    ma200Color:'#a855f7'
+    rsiColor:'#f59e0b'
   };
 
   Object.keys(defaults).forEach(function(key){
@@ -1257,31 +1468,24 @@ $('resetIndicators').addEventListener('click',function(){
   });
 
   [
-    'showTenkan',
-    'showKijun',
-    'showSpanA',
-    'showSpanB',
-    'showCloud',
-    'showChikou',
-    'showSupertrend',
-    'showMA20',
-    'showMA50',
-    'showMA100',
-    'showMA200'
+    'showTenkan','showKijun','showSpanA',
+    'showSpanB','showChikou','showCloud',
+    'showSupertrend'
   ].forEach(function(key){
     $(key).checked = true;
   });
 
   $('showRSI').checked = false;
 
-  [
-    'ma20Type',
-    'ma50Type',
-    'ma100Type',
-    'ma200Type'
-  ].forEach(function(key){
-    $(key).value = 'SMA';
-  });
+  for(var i=0;i<10;i++){
+    var d = maDefaults[i];
+
+    $('maPeriod'+i).value = d.period;
+    $('maType'+i).value = d.type;
+    $('maColor'+i).value = d.color;
+    $('maWidth'+i).value = d.width;
+    $('maShow'+i).checked = d.show;
+  }
 
   updateIndicators();
 });
