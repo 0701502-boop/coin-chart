@@ -1,1157 +1,715 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>코인 차트</title>
-
+<title>Coin Chart Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{
-  --bg:#12161c;
-  --panel:#1a2029;
-  --line:#2a3340;
-  --text:#e6ebf2;
-  --muted:#8b96a5;
-}
+:root{--bg:#12161c;--panel:#1a2029;--line:#303b49;--text:#e6ebf2;--muted:#8b96a5;--green:#22c55e;--red:#ef4444}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-  display:flex;
-  flex-direction:column;
-  height:100dvh;
-}
-header{
-  display:flex;
-  flex-wrap:wrap;
-  gap:7px;
-  align-items:center;
-  padding:9px;
-  background:var(--panel);
-  border-bottom:1px solid var(--line);
-}
+body{background:var(--bg);color:var(--text);font-family:Arial,"Malgun Gothic",sans-serif;display:flex;flex-direction:column;height:100dvh}
+header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
 button,select,input{font:inherit;color:var(--text)}
-button,select{
-  background:transparent;
-  border:1px solid var(--line);
-  border-radius:6px;
-  padding:7px 9px;
-  cursor:pointer;
-}
+button,select{background:transparent;border:1px solid var(--line);border-radius:6px;padding:7px;cursor:pointer}
 select{background:var(--bg)}
-button:hover,select:hover{border-color:#8793a3}
-.group{display:flex}
-.group button{border-radius:0;margin-left:-1px}
-.group button:first-child{border-radius:6px 0 0 6px;margin-left:0}
-.group button:last-child{border-radius:0 6px 6px 0}
-.group button.on{background:var(--text);color:var(--bg)}
+button.active{background:var(--text);color:var(--bg)}
 .spacer{flex:1}
-.info{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:baseline;
-  gap:7px 16px;
-  padding:10px 14px 4px;
-}
-#price{font-size:26px;font-weight:bold;font-variant-numeric:tabular-nums}
-#ohlc{font-size:12px;color:var(--muted)}
-#status{font-size:12px;color:var(--muted);margin-left:auto}
-#status.live:before{content:"● ";color:#2fbf71}
-#status.error{color:#f0455a}
-#chart{
-  flex:1;
-  min-height:0;
-  margin-top:4px;
-  position:relative;
-  overflow:hidden;
-}
-#cloudCanvas{
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  pointer-events:none;
-  z-index:2;
-}
-#indicatorBtn,#intervalEditBtn{border-color:#60748c}
-.interval-wrap{position:relative;display:flex;align-items:center;gap:5px}
-#intervalEditor{
-  display:none;
-  position:absolute;
-  z-index:30;
-  top:calc(100% + 6px);
-  left:50%;
-  transform:translateX(-50%);
-  min-width:220px;
-  padding:12px;
-  background:#1a2029;
-  border:1px solid #465466;
-  border-radius:9px;
-  box-shadow:0 12px 32px #000b;
-}
-#intervalEditor.open{display:block}
-#intervalEditor strong{display:block;margin-bottom:9px;font-size:13px}
-#intervalChoices{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px 12px;
-}
-#intervalChoices label{
-  display:flex;
-  align-items:center;
-  gap:7px;
-  white-space:nowrap;
-  font-size:13px;
-}
-#intervalChoices input{accent-color:#60a5fa}
-#indicatorPanel{
-  display:none;
-  position:absolute;
-  z-index:20;
-  top:8px;
-  right:8px;
-  width:min(440px,calc(100% - 16px));
-  max-height:calc(100% - 16px);
-  overflow:auto;
-  padding:14px;
-  background:#1a2029;
-  border:1px solid #465466;
-  border-radius:10px;
-  box-shadow:0 12px 32px #000b;
-  font-size:13px;
-}
+.info{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:8px 12px}
+#price{font-size:24px;font-weight:bold}
+#rsiTop{font-size:12px;color:#f59e0b}
+#ohlc,#status{font-size:11px;color:var(--muted)}
+#status{margin-left:auto}
+#status.live{color:var(--green)}
+#status.error{color:var(--red)}
+#workspace{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#chart{position:relative;flex:1;min-height:180px}
+#paneChart{height:180px;min-height:100px;border-top:1px solid var(--line)}
+#drawCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+#drawCanvas.enabled{pointer-events:auto;cursor:crosshair}
+#indicatorPanel{display:none;position:absolute;z-index:20;right:8px;top:8px;width:min(480px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:13px;background:var(--panel);border:1px solid #465466;border-radius:9px;box-shadow:0 10px 30px #000a;font-size:12px}
 #indicatorPanel.open{display:block}
-#indicatorPanel h3{margin:0 0 12px;font-size:17px}
-.section{border-top:1px solid #303b49;padding-top:11px;margin-top:12px}
-.section-title{font-weight:bold;font-size:14px;margin-bottom:9px}
-.setting-row{
-  display:flex;
-  align-items:center;
-  gap:7px;
-  margin:8px 0;
-  min-height:29px;
-}
-.setting-row label{flex:1;min-width:55px}
-.setting-row input[type=checkbox]{
-  accent-color:#60a5fa;
-  width:16px;
-  height:16px;
-  flex-shrink:0;
-}
-.setting-row input[type=number]{
-  width:62px;
-  min-width:0;
-  padding:5px;
-  background:#111820;
-  border:1px solid #394555;
-  border-radius:5px;
-}
-.setting-row input[type=color]{
-  width:34px;
-  height:29px;
-  padding:1px;
-  background:#111820;
-  border:1px solid #394555;
-  border-radius:5px;
-}
-.setting-row select{padding:5px;font-size:12px}
-.line-row{
-  display:grid;
-  grid-template-columns:25px minmax(45px,1fr) 64px 65px 40px 48px;
-  align-items:center;
-  gap:5px;
-  margin:7px 0;
-}
-.line-row input[type=checkbox]{width:16px;height:16px;accent-color:#60a5fa}
-.line-row input[type=number]{
-  width:100%;
-  min-width:0;
-  padding:5px 3px;
-  background:#111820;
-  border:1px solid #394555;
-  border-radius:5px;
-}
-.line-row input[type=color]{
-  width:36px;
-  height:28px;
-  padding:1px;
-  border:1px solid #394555;
-  background:#111820;
-  border-radius:5px;
-}
-.line-row select{width:100%;min-width:0;padding:5px 2px;font-size:11px}
-.line-heading{
-  display:grid;
-  grid-template-columns:25px minmax(45px,1fr) 64px 65px 40px 48px;
-  gap:5px;
-  color:var(--muted);
-  font-size:10px;
-  margin:7px 0;
-  text-align:center;
-}
-.line-heading span:nth-child(2){text-align:left}
-.hint{color:var(--muted);font-size:11px;line-height:1.5;margin:6px 0}
-#rsiReadout{font-weight:bold;margin:8px 0}
-.panel-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:16px}
-.panel-actions button{padding:8px 12px}
+.section{border-top:1px solid var(--line);padding-top:9px;margin-top:10px}
+.section-title{font-weight:bold;font-size:14px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:7px;margin:7px 0;flex-wrap:wrap}
+.row label{min-width:50px;flex:1}
+input[type=number]{width:65px;padding:5px;background:#111820;border:1px solid #394555;border-radius:5px}
+input[type=color]{width:34px;height:27px;padding:1px;background:#111820;border:1px solid #394555}
+input[type=checkbox]{accent-color:#60a5fa}
+#maSettings{display:grid;gap:5px}
+.ma-row{display:grid;grid-template-columns:22px 1fr 58px 60px 35px 40px;gap:4px;align-items:center}
+.ma-row input[type=number]{width:100%;min-width:0}
+.ma-row select{padding:4px;font-size:11px}
+.small{font-size:10px;color:var(--muted)}
+#drawingToolbar{display:flex;gap:5px;flex-wrap:wrap;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}
+#drawingToolbar button{font-size:11px;padding:5px 7px}
+#drawingToolbar button.active{background:#60a5fa;color:#08111e}
+#drawingList{max-height:120px;overflow:auto}
+.draw-item{display:flex;gap:7px;align-items:center;padding:5px;border-bottom:1px solid var(--line)}
+.draw-item span{flex:1}
+.panel-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
 @media(max-width:600px){
-  header{gap:5px;padding:7px}
-  header button,header select{font-size:12px;padding:6px 7px}
-  #price{font-size:21px}
-  #status{width:100%;margin-left:0}
-  #indicatorPanel{padding:11px}
-  .line-row,.line-heading{
-    grid-template-columns:22px minmax(35px,1fr) 54px 57px 34px 43px;
-    gap:4px;
-  }
+  #price{font-size:20px}
+  #paneChart{height:150px}
+  header button,header select{font-size:11px;padding:6px}
 }
 </style>
 </head>
-
 <body>
+
 <header>
-  <div class="group" id="marketGroup">
-    <button data-market="spot" class="on">현물</button>
+  <div id="marketGroup">
+    <button data-market="spot" class="active">현물</button>
     <button data-market="futures">선물</button>
   </div>
-
   <select id="symbolSelect"></select>
-
-  <div class="interval-wrap">
-    <div class="group" id="intervalGroup"></div>
-    <button id="intervalEditBtn" type="button">기간 편집</button>
-    <div id="intervalEditor">
-      <strong>차트에 표시할 기간 선택</strong>
-      <div id="intervalChoices"></div>
-    </div>
-  </div>
-
-  <span class="spacer"></span>
+  <select id="intervalSelect"></select>
   <button id="indicatorBtn">지표 설정</button>
+  <button id="drawBtn">그리기</button>
+  <button id="syncBtn">동기화</button>
+  <span class="spacer"></span>
+  <span id="status">연결 대기</span>
 </header>
+
+<div id="drawingToolbar">
+  <button data-tool="none" class="active">선택</button>
+  <button data-tool="trend">추세선</button>
+  <button data-tool="horizontal">수평선</button>
+  <button data-tool="ray">수평 레이</button>
+  <button data-tool="vertical">수직선</button>
+  <button data-tool="measure">측정</button>
+  <button data-tool="text">텍스트</button>
+  <button id="magnetBtn">자석 OFF</button>
+  <button id="hideDrawingsBtn">전체 숨김</button>
+  <button id="lockDrawingsBtn">전체 잠금</button>
+  <button id="deleteDrawBtn">선택 삭제</button>
+</div>
 
 <section class="info">
   <div id="price">-</div>
+  <div id="rsiTop">RSI: -</div>
   <div id="ohlc"></div>
-  <div id="status">불러오는 중...</div>
 </section>
 
-<main id="chart">
-  <canvas id="cloudCanvas"></canvas>
+<main id="workspace">
+  <div id="chart">
+    <canvas id="drawCanvas"></canvas>
+  </div>
+  <div id="paneChart"></div>
 
   <div id="indicatorPanel">
-    <h3>차트 지표 설정</h3>
+    <h3>차트 설정</h3>
 
     <div class="section">
       <div class="section-title">일목균형표</div>
-      <div class="line-heading">
-        <span>ON</span><span>선 종류</span><span>기간</span><span>굵기</span><span>색상</span><span></span>
-      </div>
-
-      <div class="line-row">
-        <input id="showTenkan" type="checkbox" checked>
-        <label>전환선</label>
-        <input id="tenkanLen" type="number" min="1" value="9">
-        <input id="tenkanWidth" type="number" min="1" max="4" value="1">
-        <input id="tenkanColor" type="color" value="#2962ff">
-        <span></span>
-      </div>
-      <div class="line-row">
-        <input id="showKijun" type="checkbox" checked>
-        <label>기준선</label>
-        <input id="kijunLen" type="number" min="1" value="26">
-        <input id="kijunWidth" type="number" min="1" max="4" value="1">
-        <input id="kijunColor" type="color" value="#f23645">
-        <span></span>
-      </div>
-      <div class="line-row">
-        <input id="showSpanA" type="checkbox" checked>
-        <label>선행스팬 A</label>
-        <span></span>
-        <input id="spanAWidth" type="number" min="1" max="4" value="1">
-        <input id="spanAColor" type="color" value="#089981">
-        <span></span>
-      </div>
-      <div class="line-row">
-        <input id="showSpanB" type="checkbox" checked>
-        <label>선행스팬 B</label>
-        <input id="spanBLen" type="number" min="1" value="52">
-        <input id="spanBWidth" type="number" min="1" max="4" value="1">
-        <input id="spanBColor" type="color" value="#f23645">
-        <span></span>
-      </div>
-      <div class="line-row">
-        <input id="showChikou" type="checkbox" checked>
-        <label>후행스팬</label>
-        <span></span>
-        <input id="chikouWidth" type="number" min="1" max="4" value="1">
-        <input id="chikouColor" type="color" value="#ab47bc">
-        <span></span>
-      </div>
-
-      <div class="setting-row">
-        <input id="showCloud" type="checkbox" checked>
-        <label for="showCloud">구름대 채우기</label>
-        <label>이동 봉</label>
-        <input id="displace" type="number" min="1" value="26">
-      </div>
-      <div class="setting-row">
-        <label>상승 구름 색상</label>
-        <input id="cloudUpColor" type="color" value="#089981">
-        <label>하락 구름 색상</label>
-        <input id="cloudDownColor" type="color" value="#f23645">
-      </div>
-      <div class="setting-row">
-        <label>구름 투명도</label>
-        <input id="cloudOpacity" type="number" min="0" max="100" value="18">
-        <span>%</span>
-      </div>
+      <div class="row"><input id="showIchimoku" type="checkbox" checked><label>일목균형표 표시</label></div>
+      <div class="row">전환선 <input id="tenkanLen" type="number" value="9"> 기준선 <input id="kijunLen" type="number" value="26"></div>
+      <div class="row">선행스팬 B <input id="spanBLen" type="number" value="52"> 이동 봉 <input id="displace" type="number" value="26"></div>
+      <div class="row"><input id="showCloud" type="checkbox" checked><label>구름대 표시</label></div>
     </div>
 
     <div class="section">
       <div class="section-title">Supertrend</div>
-      <div class="setting-row">
-        <input id="showSupertrend" type="checkbox" checked>
-        <label for="showSupertrend">표시</label>
-        <label>ATR 기간</label>
-        <input id="atrLen" type="number" min="1" value="10">
-        <label>배수</label>
-        <input id="factor" type="number" min="0.1" step="0.1" value="3">
-      </div>
-      <div class="setting-row">
-        <label>상승 색상</label>
-        <input id="superUpColor" type="color" value="#22c55e">
-        <label>하락 색상</label>
-        <input id="superDownColor" type="color" value="#ef4444">
-        <label>굵기</label>
-        <input id="superWidth" type="number" min="1" max="4" value="2">
-      </div>
+      <div class="row"><input id="showST" type="checkbox" checked><label>표시</label> ATR <input id="atrLen" type="number" value="10"> 배수 <input id="stFactor" type="number" value="3" step=".1"></div>
     </div>
 
     <div class="section">
-      <div class="section-title">이동평균선 - 최대 10개</div>
-      <div class="hint">
-        기간에 원하는 숫자를 입력하면 돼. 예: 10, 20, 60, 120, 200.
-        각 선의 설정은 서로 독립적으로 변경할 수 있어.
-      </div>
-      <div class="line-heading">
-        <span>ON</span><span>이평선</span><span>기간</span><span>종류</span><span>색상</span><span>굵기</span>
-      </div>
+      <div class="section-title">이동평균선 (최대 10개)</div>
       <div id="maSettings"></div>
     </div>
 
     <div class="section">
+      <div class="section-title">볼린저밴드</div>
+      <div class="row"><input id="showBB" type="checkbox"><label>표시</label> 기간 <input id="bbLen" type="number" value="20"> 배수 <input id="bbMult" type="number" value="2" step=".1"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Parabolic SAR</div>
+      <div class="row"><input id="showSAR" type="checkbox"><label>표시</label> 시작 <input id="sarStep" type="number" value=".02" step=".001"> 최대 <input id="sarMax" type="number" value=".2" step=".01"></div>
+    </div>
+
+    <div class="section">
       <div class="section-title">RSI</div>
-      <div class="setting-row">
-        <input id="showRSI" type="checkbox">
-        <label for="showRSI">RSI 값 표시</label>
-        <label>기간</label>
-        <input id="rsiLen" type="number" min="1" value="15">
-      </div>
-      <div class="setting-row">
-        <label>RSI 숫자 색상</label>
-        <input id="rsiColor" type="color" value="#f59e0b">
-      </div>
-      <div id="rsiReadout">RSI: -</div>
-      <div class="hint">현재 RSI 숫자를 차트 상단 정보 영역에 표시해.</div>
+      <div class="row"><input id="showRSI" type="checkbox" checked><label>상단 표시</label> 기간 <input id="rsiLen" type="number" value="15"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">MACD</div>
+      <div class="row"><input id="showMACD" type="checkbox"><label>표시</label> 빠름 <input id="macdFast" type="number" value="12"> 느림 <input id="macdSlow" type="number" value="26"> 신호 <input id="macdSignal" type="number" value="9"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">KDJ</div>
+      <div class="row"><input id="showKDJ" type="checkbox"><label>표시</label> 기간 <input id="kdjLen" type="number" value="9"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">OBV</div>
+      <div class="row"><input id="showOBV" type="checkbox"><label>표시</label></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">선물 미결제약정 (OI)</div>
+      <div class="row"><input id="showOI" type="checkbox"><label>표시 (선물 전용)</label></div>
+      <div class="small">Binance Futures OI 이력 API를 사용합니다. 제공 기간 및 심볼에 따라 데이터가 없을 수 있습니다.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">드로잉 목록</div>
+      <div id="drawingList"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">기기 간 동기화</div>
+      <div class="row"><label>동기화 코드</label><input id="syncCode" type="password" placeholder="16자 이상"></div>
+      <div class="row"><button id="saveCloud">클라우드 저장</button><button id="loadCloud">클라우드 불러오기</button></div>
+      <div id="syncStatus" class="small">동기화 코드는 다른 사람과 공유하지 마세요.</div>
     </div>
 
     <div class="panel-actions">
-      <button id="resetIndicators">기본값 복원</button>
-      <button id="closeIndicators">닫기</button>
+      <button id="resetBtn">지표 기본값</button>
+      <button id="closePanel">닫기</button>
     </div>
   </div>
 </main>
-
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 
 <script>
 (function(){
 'use strict';
 
-var $ = function(id){return document.getElementById(id);};
-
-var SYMBOLS = [
-  'BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT',
-  'BNBUSDT','DOGEUSDT','ADAUSDT'
-];
-
-var INTERVALS = [
-  '1m','5m','15m','1h','2h','4h','8h','12h','1d','1w','1M'
-];
-
-var visibleIntervals = INTERVALS.slice();
-
-var API = {
-  spot:{
-    rest:'https://api.binance.com/api/v3/klines',
-    ws:'wss://stream.binance.com:9443/ws/'
-  },
-  futures:{
-    rest:'https://fapi.binance.com/fapi/v1/klines',
-    ws:'wss://fstream.binance.com/ws/'
-  }
+const $=id=>document.getElementById(id);
+const SYMBOLS=['BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT','BNBUSDT','DOGEUSDT','ADAUSDT'];
+const INTERVALS=['1m','5m','15m','1h','2h','4h','8h','12h','1d','1w','1M'];
+const API={
+ spot:{rest:'https://api.binance.com/api/v3/klines',ws:'wss://stream.binance.com:9443/ws/'},
+ futures:{rest:'https://fapi.binance.com/fapi/v1/klines',ws:'wss://fstream.binance.com/ws/'}
 };
 
-var COLORS = {global:{up:'#2fbf71',down:'#ef4444'}};
+let state={market:'spot',symbol:'BTCUSDT',interval:'15m'};
+let rows=[],socket=null,requestId=0,olderBusy=false,moreHistory=true;
+let drawings=[],selectedDrawing=null,currentTool='none',drawStart=null,magnet=false,drawHidden=false,allLocked=false;
+let saveTimer=null;
 
-var state = {
-  market:'spot',
-  symbol:'BTCUSDT',
-  interval:'15m',
-  colorMode:'global'
-};
+SYMBOLS.forEach(s=>{let o=document.createElement('option');o.value=s;o.textContent=s;$('symbolSelect').appendChild(o)});
+INTERVALS.forEach(s=>{let o=document.createElement('option');o.value=s;o.textContent=s;$('intervalSelect').appendChild(o)});
+$('symbolSelect').value=state.symbol;$('intervalSelect').value=state.interval;
 
-var rows = [];
-var socket = null;
-var token = 0;
-var historyLoading = false;
-var hasMoreHistory = true;
+const chart=LightweightCharts.createChart($('chart'),{
+ layout:{background:{type:'solid',color:'#12161c'},textColor:'#8b96a5'},
+ grid:{vertLines:{color:'#202832'},horzLines:{color:'#202832'}},
+ rightPriceScale:{borderColor:'#303b49'},
+ timeScale:{borderColor:'#303b49',timeVisible:true},
+ crosshair:{mode:0}
+});
+const candles=chart.addCandlestickSeries({
+ upColor:'#22c55e',downColor:'#ef4444',
+ borderUpColor:'#22c55e',borderDownColor:'#ef4444',
+ wickUpColor:'#22c55e',wickDownColor:'#ef4444'
+});
+const volume=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:''});
+volume.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});
 
-var maDefaults = [
-  {period:20,type:'SMA',color:'#eab308',width:2,show:true},
-  {period:50,type:'SMA',color:'#3b82f6',width:2,show:true},
-  {period:100,type:'SMA',color:'#f97316',width:2,show:true},
-  {period:200,type:'SMA',color:'#a855f7',width:2,show:true},
-  {period:'',type:'SMA',color:'#22c55e',width:1,show:false},
-  {period:'',type:'SMA',color:'#ec4899',width:1,show:false},
-  {period:'',type:'SMA',color:'#06b6d4',width:1,show:false},
-  {period:'',type:'SMA',color:'#f97316',width:1,show:false},
-  {period:'',type:'SMA',color:'#a3e635',width:1,show:false},
-  {period:'',type:'SMA',color:'#d946ef',width:1,show:false}
-];
-
-var maLines = [];
-
-function buildMASettings(){
-  var html = '';
-  for(var i=0;i<10;i++){
-    var d=maDefaults[i];
-    html +=
-      '<div class="line-row">'+
-      '<input type="checkbox" id="maShow'+i+'" '+(d.show?'checked':'')+'>'+
-      '<label for="maPeriod'+i+'">선 '+(i+1)+'</label>'+
-      '<input type="number" min="1" id="maPeriod'+i+'" value="'+d.period+'" placeholder="기간">'+
-      '<select id="maType'+i+'"><option value="SMA">SMA</option><option value="EMA">EMA</option></select>'+
-      '<input type="color" id="maColor'+i+'" value="'+d.color+'">'+
-      '<input type="number" min="1" max="4" id="maWidth'+i+'" value="'+d.width+'">'+
-      '</div>';
-  }
-  $('maSettings').innerHTML=html;
-}
-buildMASettings();
-
-var chart=LightweightCharts.createChart($('chart'),{
-  layout:{background:{type:'solid',color:'#12161c'},textColor:'#8b96a5'},
-  grid:{vertLines:{color:'#1c232d'},horzLines:{color:'#1c232d'}},
-  rightPriceScale:{borderColor:'#2a3340',scaleMargins:{top:0.08,bottom:0.25}},
-  timeScale:{borderColor:'#2a3340',timeVisible:true,secondsVisible:false},
-  crosshair:{mode:0}
+const line=(color,width=1)=>chart.addLineSeries({
+ color,lineWidth:width,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false
 });
 
-var candleSeries=chart.addCandlestickSeries();
-var volumeSeries=chart.addHistogramSeries({
-  priceFormat:{type:'volume'},
-  priceScaleId:''
-});
-volumeSeries.priceScale().applyOptions({scaleMargins:{top:0.8,bottom:0}});
-
-function createLine(color,width){
-  return chart.addLineSeries({
-    color:color,
-    lineWidth:width||1,
-    priceLineVisible:false,
-    lastValueVisible:false,
-    crosshairMarkerVisible:false
-  });
-}
-
-var lines={
-  tenkan:createLine('#2962ff'),
-  kijun:createLine('#f23645'),
-  spanA:createLine('#089981'),
-  spanB:createLine('#f23645'),
-  chikou:createLine('#ab47bc'),
-  supertrend:createLine('#22c55e',2)
+const L={
+ tenkan:line('#2962ff'),kijun:line('#f23645'),
+ spanA:line('#089981'),spanB:line('#f23645'),
+ chikou:line('#ab47bc'),st:line('#22c55e',2),
+ bbU:line('#8b5cf6'),bbM:line('#8b5cf6'),bbL:line('#8b5cf6'),
+ sar:line('#fbbf24',2)
 };
+let maLines=[];
+const maDefaults=[
+ [20,'SMA','#eab308',true],[50,'SMA','#3b82f6',true],
+ [100,'SMA','#f97316',true],[200,'SMA','#a855f7',true],
+ ['', 'SMA','#22c55e',false],['','SMA','#ec4899',false],
+ ['','SMA','#06b6d4',false],['','SMA','#f97316',false],
+ ['','SMA','#a3e635',false],['','SMA','#d946ef',false]
+];
 
-for(var mi=0;mi<10;mi++){
-  maLines.push(createLine(maDefaults[mi].color,maDefaults[mi].width));
+function buildMA(){
+ $('maSettings').innerHTML='';
+ maDefaults.forEach((d,i)=>{
+  let row=document.createElement('div');row.className='ma-row';
+  row.innerHTML='<input type="checkbox" id="maShow'+i+'" '+(d[3]?'checked':'')+'>'+
+   '<span>MA '+(i+1)+'</span>'+
+   '<input type="number" min="1" id="maLen'+i+'" value="'+d[0]+'">'+
+   '<select id="maType'+i+'"><option>SMA</option><option>EMA</option></select>'+
+   '<input type="color" id="maColor'+i+'" value="'+d[2]+'">'+
+   '<input type="number" min="1" max="4" id="maWidth'+i+'" value="1">';
+  $('maSettings').appendChild(row);
+  $('maType'+i).value=d[1];
+  maLines.push(line(d[2]));
+ });
 }
+buildMA();
 
-var cloudCanvas=$('cloudCanvas');
-var cloudCtx=cloudCanvas.getContext('2d');
-var cloudPoints=[];
+const pane=LightweightCharts.createChart($('paneChart'),{
+ layout:{background:{type:'solid',color:'#12161c'},textColor:'#8b96a5'},
+ grid:{vertLines:{color:'#202832'},horzLines:{color:'#202832'}},
+ rightPriceScale:{borderColor:'#303b49'},
+ timeScale:{visible:true,borderColor:'#303b49',timeVisible:true}
+});
+const macdLine=pane.addLineSeries({color:'#60a5fa',lineWidth:1,priceLineVisible:false});
+const signalLine=pane.addLineSeries({color:'#f59e0b',lineWidth:1,priceLineVisible:false});
+const kLine=pane.addLineSeries({color:'#60a5fa',priceLineVisible:false});
+const dLine=pane.addLineSeries({color:'#f59e0b',priceLineVisible:false});
+const jLine=pane.addLineSeries({color:'#c084fc',priceLineVisible:false});
+const obvLine=pane.addLineSeries({color:'#22c55e',priceLineVisible:false});
+const oiLine=pane.addLineSeries({color:'#f97316',priceLineVisible:false});
+const rsiLine=pane.addLineSeries({color:'#f59e0b',priceLineVisible:false});
 
-function toLocalTime(ms){
-  return Math.floor(ms/1000)-new Date().getTimezoneOffset()*60;
+function sec(){
+ return {'1m':60,'5m':300,'15m':900,'1h':3600,'2h':7200,'4h':14400,'8h':28800,'12h':43200,'1d':86400,'1w':604800,'1M':2592000}[state.interval];
 }
-
-function intervalSeconds(){
-  return {
-    '1m':60,'5m':300,'15m':900,
-    '1h':3600,'2h':7200,'4h':14400,
-    '8h':28800,'12h':43200,
-    '1d':86400,'1w':604800,'1M':2592000
-  }[state.interval];
+function localTime(ms){return Math.floor(ms/1000)-new Date(ms).getTimezoneOffset()*60}
+function priceFormat(v){return Number(v).toLocaleString('en-US',{maximumFractionDigits:v>=100?2:v>=1?4:7})}
+function setStatus(t,c=''){ $('status').textContent=t;$('status').className=c}
+function dataSeries(values){
+ let out=[];
+ values.forEach((v,i)=>{if(v!==null&&Number.isFinite(v))out.push({time:rows[i].time,value:v})});
+ return out;
 }
-
-function fmtPrice(p){
-  var d=p>=100?2:p>=1?4:6;
-  return p.toLocaleString('en-US',{
-    minimumFractionDigits:d,
-    maximumFractionDigits:d
-  });
+function rollingMid(i,len){
+ if(i<len-1)return null;
+ let hi=-Infinity,lo=Infinity;
+ for(let j=i-len+1;j<=i;j++){hi=Math.max(hi,rows[j].high);lo=Math.min(lo,rows[j].low)}
+ return (hi+lo)/2;
 }
-
-function setPrecision(p){
-  var d=p>=100?2:p>=1?4:6;
-  candleSeries.applyOptions({
-    priceFormat:{type:'price',precision:d,minMove:Math.pow(10,-d)}
-  });
+function ema(values,len){
+ let out=[],a=2/(len+1),v=null;
+ values.forEach((x,i)=>{v=v===null?x:x*a+v*(1-a);out.push(i>=len-1?v:null)});
+ return out;
 }
-
-function volColor(r){
-  var c=COLORS.global;
-  return (r.close>=r.open?c.up:c.down)+'88';
+function sma(values,len){
+ let out=[],sum=0;
+ values.forEach((v,i)=>{sum+=v;if(i>=len)sum-=values[i-len];out.push(i>=len-1?sum/len:null)});
+ return out;
 }
-
-function showCandle(r){
-  var c=COLORS.global;
-  $('price').textContent=fmtPrice(r.close);
-  $('price').style.color=r.close>=r.open?c.up:c.down;
-  $('ohlc').textContent=
-    '시 '+fmtPrice(r.open)+
-    '  고 '+fmtPrice(r.high)+
-    '  저 '+fmtPrice(r.low)+
-    '  종 '+fmtPrice(r.close)+
-    '  거래량 '+Math.round(r.volume).toLocaleString('en-US');
-}
-
-function showLast(){if(rows.length)showCandle(rows[rows.length-1]);}
-function setStatus(text,cls){$('status').textContent=text;$('status').className=cls||'';}
-
-function applyColors(){
-  var c=COLORS.global;
-  candleSeries.applyOptions({
-    upColor:c.up,downColor:c.down,
-    borderUpColor:c.up,borderDownColor:c.down,
-    wickUpColor:c.up,wickDownColor:c.down
-  });
-  if(rows.length){
-    volumeSeries.setData(rows.map(function(r){
-      return {time:r.time,value:r.volume,color:volColor(r)};
-    }));
-    showLast();
-  }
-}
-
-function midpoint(index,period){
-  if(index+1<period)return null;
-  var high=-Infinity,low=Infinity;
-  for(var i=index-period+1;i<=index;i++){
-    high=Math.max(high,rows[i].high);
-    low=Math.min(low,rows[i].low);
-  }
-  return (high+low)/2;
-}
-
-function lineOptions(id){
-  return {
-    color:$(id+'Color').value,
-    lineWidth:Math.min(4,Math.max(1,Number($(id+'Width').value)||1))
-  };
+function setData(series,values){series.setData(dataSeries(values))}
+function showPrice(r){
+ $('price').textContent=priceFormat(r.close);
+ $('price').style.color=r.close>=r.open?'#22c55e':'#ef4444';
+ $('ohlc').textContent='시 '+priceFormat(r.open)+' 고 '+priceFormat(r.high)+' 저 '+priceFormat(r.low)+' 종 '+priceFormat(r.close);
 }
 
 function calculateIchimoku(){
-  var n=rows.length;
-  var tenkan=[],kijun=[],spanA=[],spanB=[],chikou=[];
-  var displacement=Math.max(1,Number($('displace').value)||26);
-  var tenkanLen=Math.max(1,Number($('tenkanLen').value)||9);
-  var kijunLen=Math.max(1,Number($('kijunLen').value)||26);
-  var spanBLen=Math.max(1,Number($('spanBLen').value)||52);
-
-  for(var i=0;i<n;i++){
-    tenkan[i]=midpoint(i,tenkanLen);
-    kijun[i]=midpoint(i,kijunLen);
-    spanA[i]=tenkan[i]!==null&&kijun[i]!==null?(tenkan[i]+kijun[i])/2:null;
-    spanB[i]=midpoint(i,spanBLen);
-    chikou[i]=rows[i].close;
-  }
-
-  var sec=intervalSeconds();
-  var times=rows.map(function(r){return r.time;});
-
-  function makeData(values,shift){
-    var result=[];
-    for(var i=0;i<values.length;i++){
-      if(values[i]===null)continue;
-      result.push({time:times[i]+sec*shift,value:values[i]});
-    }
-    return result;
-  }
-
-  lines.tenkan.applyOptions(lineOptions('tenkan'));
-  lines.kijun.applyOptions(lineOptions('kijun'));
-  lines.spanA.applyOptions(lineOptions('spanA'));
-  lines.spanB.applyOptions(lineOptions('spanB'));
-  lines.chikou.applyOptions(lineOptions('chikou'));
-
-  lines.tenkan.setData($('showTenkan').checked?makeData(tenkan,0):[]);
-  lines.kijun.setData($('showKijun').checked?makeData(kijun,0):[]);
-  lines.spanA.setData($('showSpanA').checked?makeData(spanA,displacement):[]);
-  lines.spanB.setData($('showSpanB').checked?makeData(spanB,displacement):[]);
-  lines.chikou.setData($('showChikou').checked?makeData(chikou,-displacement):[]);
-
-  cloudPoints=[];
-  for(var j=0;j<n;j++){
-    if(spanA[j]===null||spanB[j]===null)continue;
-    cloudPoints.push({time:times[j]+sec*displacement,a:spanA[j],b:spanB[j]});
-  }
-  drawCloud();
-}
-
-function hexToRgba(hex,alpha){
-  var h=hex.replace('#','');
-  var r=parseInt(h.substring(0,2),16);
-  var g=parseInt(h.substring(2,4),16);
-  var b=parseInt(h.substring(4,6),16);
-  return 'rgba('+r+','+g+','+b+','+alpha+')';
-}
-
-function drawCloud(){
-  var width=$('chart').clientWidth;
-  var height=$('chart').clientHeight;
-  var dpr=window.devicePixelRatio||1;
-  cloudCanvas.width=Math.round(width*dpr);
-  cloudCanvas.height=Math.round(height*dpr);
-  cloudCtx.setTransform(dpr,0,0,dpr,0,0);
-  cloudCtx.clearRect(0,0,width,height);
-  if(!$('showCloud').checked)return;
-
-  var scale=chart.timeScale();
-  var upColor=$('cloudUpColor').value;
-  var downColor=$('cloudDownColor').value;
-  var opacity=Math.min(100,Math.max(0,Number($('cloudOpacity').value)||0))/100;
-
-  for(var i=1;i<cloudPoints.length;i++){
-    var p0=cloudPoints[i-1],p1=cloudPoints[i];
-    var x0=scale.timeToCoordinate(p0.time);
-    var x1=scale.timeToCoordinate(p1.time);
-    var ya0=candleSeries.priceToCoordinate(p0.a);
-    var ya1=candleSeries.priceToCoordinate(p1.a);
-    var yb0=candleSeries.priceToCoordinate(p0.b);
-    var yb1=candleSeries.priceToCoordinate(p1.b);
-
-    if([x0,x1,ya0,ya1,yb0,yb1].some(function(v){
-      return v===null||!Number.isFinite(v);
-    }))continue;
-
-    cloudCtx.beginPath();
-    cloudCtx.moveTo(x0,ya0);
-    cloudCtx.lineTo(x1,ya1);
-    cloudCtx.lineTo(x1,yb1);
-    cloudCtx.lineTo(x0,yb0);
-    cloudCtx.closePath();
-    cloudCtx.fillStyle=(p0.a>=p0.b&&p1.a>=p1.b)
-      ?hexToRgba(upColor,opacity):hexToRgba(downColor,opacity);
-    cloudCtx.fill();
-  }
-}
-
-function movingAverage(values,period,type){
-  var result=[],sum=0,ema=null,alpha=2/(period+1);
-  for(var i=0;i<values.length;i++){
-    if(type==='EMA'){
-      ema=ema===null?values[i]:values[i]*alpha+ema*(1-alpha);
-      result.push(i>=period-1?ema:null);
-    }else{
-      sum+=values[i];
-      if(i>=period)sum-=values[i-period];
-      result.push(i>=period-1?sum/period:null);
-    }
-  }
-  return result;
-}
-
-function valuesToSeries(values){
-  var result=[];
-  for(var i=0;i<values.length;i++){
-    if(values[i]===null||!Number.isFinite(values[i]))continue;
-    result.push({time:rows[i].time,value:values[i]});
-  }
-  return result;
+ let n=rows.length,ten=[],kij=[],a=[],b=[],ch=[];
+ let tl=+ $('tenkanLen').value||9,kl=+ $('kijunLen').value||26,bl=+ $('spanBLen').value||52,dis=+ $('displace').value||26;
+ for(let i=0;i<n;i++){
+  ten[i]=rollingMid(i,tl);kij[i]=rollingMid(i,kl);
+  a[i]=ten[i]!==null&&kij[i]!==null?(ten[i]+kij[i])/2:null;
+  b[i]=rollingMid(i,bl);ch[i]=rows[i].close;
+ }
+ let shift=(arr,offset)=>{
+  let out=[];
+  arr.forEach((v,i)=>{if(v!==null)out.push({time:rows[i].time+sec()*offset,value:v})});
+  return out;
+ };
+ let show=$('showIchimoku').checked;
+ L.tenkan.setData(show?shift(ten,0):[]);
+ L.kijun.setData(show?shift(kij,0):[]);
+ L.spanA.setData(show?shift(a,dis):[]);
+ L.spanB.setData(show?shift(b,dis):[]);
+ L.chikou.setData(show?shift(ch,-dis):[]);
 }
 
 function calculateMA(){
-  var closes=rows.map(function(r){return r.close;});
-  for(var i=0;i<10;i++){
-    var period=Number($('maPeriod'+i).value);
-    var enabled=$('maShow'+i).checked;
-    var color=$('maColor'+i).value;
-    var width=Math.min(4,Math.max(1,Number($('maWidth'+i).value)||1));
-    var type=$('maType'+i).value;
-
-    maLines[i].applyOptions({color:color,lineWidth:width});
-    if(!enabled||!period||period<1){maLines[i].setData([]);continue;}
-
-    var values=movingAverage(closes,Math.floor(period),type);
-    maLines[i].setData(valuesToSeries(values));
-  }
+ let close=rows.map(r=>r.close);
+ for(let i=0;i<10;i++){
+  let len=Math.floor(+$('maLen'+i).value);
+  let enabled=$('maShow'+i).checked;
+  let color=$('maColor'+i).value;
+  let width=Math.max(1,Math.min(4,+$('maWidth'+i).value||1));
+  maLines[i].applyOptions({color,lineWidth:width});
+  if(!enabled||!len||len<1){maLines[i].setData([]);continue}
+  let values=$('maType'+i).value==='EMA'?ema(close,len):sma(close,len);
+  setData(maLines[i],values);
+ }
 }
 
 function calculateSupertrend(){
-  var n=rows.length;
-  var length=Math.max(1,Math.floor(Number($('atrLen').value)||10));
-  var factor=Math.max(0.1,Number($('factor').value)||3);
-  var tr=[],atr=[],upper=[],lower=[],direction=[],result=[];
-
-  for(var i=0;i<n;i++){
-    var previousClose=i?rows[i-1].close:rows[i].close;
-    tr[i]=Math.max(
-      rows[i].high-rows[i].low,
-      Math.abs(rows[i].high-previousClose),
-      Math.abs(rows[i].low-previousClose)
-    );
-
-    if(i===length-1){
-      var total=0;
-      for(var j=0;j<length;j++)total+=tr[j];
-      atr[i]=total/length;
-    }else if(i>=length){
-      atr[i]=(atr[i-1]*(length-1)+tr[i])/length;
-    }
-
-    if(atr[i]===undefined){
-      result[i]=null;
-      direction[i]=1;
-      continue;
-    }
-
-    var mid=(rows[i].high+rows[i].low)/2;
-    var basicUpper=mid+factor*atr[i];
-    var basicLower=mid-factor*atr[i];
-
-    if(i===length-1){
-      upper[i]=basicUpper;
-      lower[i]=basicLower;
-      direction[i]=1;
-    }else{
-      upper[i]=basicUpper<upper[i-1]||rows[i-1].close>upper[i-1]?basicUpper:upper[i-1];
-      lower[i]=basicLower>lower[i-1]||rows[i-1].close<lower[i-1]?basicLower:lower[i-1];
-      direction[i]=direction[i-1]===1
-        ?(rows[i].close>upper[i]?-1:1)
-        :(rows[i].close<lower[i]?1:-1);
-    }
-    result[i]=direction[i]===-1?lower[i]:upper[i];
+ let n=rows.length,len=Math.max(1,+$('atrLen').value||10),factor=+$('stFactor').value||3;
+ let tr=[],atr=[],upper=[],lower=[],dir=[],out=[];
+ for(let i=0;i<n;i++){
+  let pc=i?rows[i-1].close:rows[i].close;
+  tr[i]=Math.max(rows[i].high-rows[i].low,Math.abs(rows[i].high-pc),Math.abs(rows[i].low-pc));
+  if(i===len-1){atr[i]=tr.slice(0,len).reduce((a,b)=>a+b,0)/len}
+  else if(i>=len)atr[i]=(atr[i-1]*(len-1)+tr[i])/len;
+  if(atr[i]===undefined){out[i]=null;dir[i]=1;continue}
+  let mid=(rows[i].high+rows[i].low)/2,bu=mid+factor*atr[i],bl=mid-factor*atr[i];
+  if(i===len-1){upper[i]=bu;lower[i]=bl;dir[i]=1}
+  else{
+   upper[i]=bu<upper[i-1]||rows[i-1].close>upper[i-1]?bu:upper[i-1];
+   lower[i]=bl>lower[i-1]||rows[i-1].close<lower[i-1]?bl:lower[i-1];
+   dir[i]=dir[i-1]===1?(rows[i].close>upper[i]?-1:1):(rows[i].close<lower[i]?1:-1);
   }
+  out[i]=dir[i]===-1?lower[i]:upper[i];
+ }
+ let arr=[];
+ out.forEach((v,i)=>{if(v!==null)arr.push({time:rows[i].time,value:v,color:dir[i]===-1?'#22c55e':'#ef4444'})});
+ L.st.setData($('showST').checked?arr:[]);
+}
 
-  var upColor=$('superUpColor').value;
-  var downColor=$('superDownColor').value;
-  var data=[];
+function calculateBB(){
+ let close=rows.map(r=>r.close),len=Math.max(2,+$('bbLen').value||20),mult=+$('bbMult').value||2;
+ let mid=sma(close,len),upper=[],lower=[];
+ for(let i=0;i<close.length;i++){
+  if(i<len-1){upper.push(null);lower.push(null);continue}
+  let avg=mid[i],sum=0;
+  for(let j=i-len+1;j<=i;j++)sum+=(close[j]-avg)**2;
+  let sd=Math.sqrt(sum/len);
+  upper.push(avg+mult*sd);lower.push(avg-mult*sd);
+ }
+ let show=$('showBB').checked;
+ setData(L.bbU,show?upper:[]);setData(L.bbM,show?mid:[]);setData(L.bbL,show?lower:[]);
+}
 
-  for(var k=0;k<n;k++){
-    if(result[k]===null)continue;
-    data.push({
-      time:rows[k].time,
-      value:result[k],
-      color:direction[k]===-1?upColor:downColor
-    });
+function calculateSAR(){
+ let n=rows.length,step=+$('sarStep').value||.02,max=+$('sarMax').value||.2,out=new Array(n);
+ if(n<2){L.sar.setData([]);return}
+ let bull=rows[1].close>=rows[0].close,af=step;
+ let ep=bull?Math.max(rows[0].high,rows[1].high):Math.min(rows[0].low,rows[1].low);
+ out[0]=bull?rows[0].low:rows[0].high;
+ for(let i=1;i<n;i++){
+  let next=out[i-1]+af*(ep-out[i-1]);
+  if(bull){
+   next=Math.min(next,rows[i-1].low,i>1?rows[i-2].low:rows[i-1].low);
+   if(rows[i].low<next){bull=false;next=ep;ep=rows[i].low;af=step}
+   else if(rows[i].high>ep){ep=rows[i].high;af=Math.min(max,af+step)}
+  }else{
+   next=Math.max(next,rows[i-1].high,i>1?rows[i-2].high:rows[i-1].high);
+   if(rows[i].high>next){bull=true;next=ep;ep=rows[i].high;af=step}
+   else if(rows[i].low<ep){ep=rows[i].low;af=Math.min(max,af+step)}
   }
-
-  lines.supertrend.applyOptions({
-    lineWidth:Math.min(4,Math.max(1,Number($('superWidth').value)||2))
-  });
-  lines.supertrend.setData($('showSupertrend').checked?data:[]);
+  out[i]=next;
+ }
+ setData(L.sar,$('showSAR').checked?out:[]);
 }
 
 function calculateRSI(){
-  var period=Math.max(1,Math.floor(Number($('rsiLen').value)||15));
-  $('rsiReadout').style.display=$('showRSI').checked?'block':'none';
-  $('rsiReadout').style.color=$('rsiColor').value;
+ let len=Math.max(1,+$('rsiLen').value||15),n=rows.length;
+ if(n<=len){$('rsiTop').textContent='RSI: -';return}
+ let gain=0,loss=0;
+ for(let i=1;i<=len;i++){let d=rows[i].close-rows[i-1].close;gain+=Math.max(0,d);loss+=Math.max(0,-d)}
+ let ag=gain/len,al=loss/len,values=new Array(n).fill(null);
+ values[len]=al===0?100:100-100/(1+ag/al);
+ for(let i=len+1;i<n;i++){
+  let d=rows[i].close-rows[i-1].close;
+  ag=(ag*(len-1)+Math.max(0,d))/len;
+  al=(al*(len-1)+Math.max(0,-d))/len;
+  values[i]=al===0?100:100-100/(1+ag/al);
+ }
+ let last=values[n-1];
+ $('rsiTop').style.display=$('showRSI').checked?'block':'none';
+ $('rsiTop').textContent='RSI: '+(last===null?'-':last.toFixed(2));
+ setData(rsiLine, $('showRSI').checked?values:[]);
+}
 
-  if(rows.length<=period){
-    $('rsiReadout').textContent='RSI: -';
-    return;
-  }
+function calculateMACD(){
+ let close=rows.map(r=>r.close),fast=ema(close,+$('macdFast').value||12),slow=ema(close,+$('macdSlow').value||26);
+ let macd=close.map((_,i)=>fast[i]===null||slow[i]===null?null:fast[i]-slow[i]);
+ let valid=macd.map(v=>v===null?0:v);
+ let sig=ema(valid,+$('macdSignal').value||9).map((v,i)=>macd[i]===null?null:v);
+ setData(macdLine,$('showMACD').checked?macd:[]);
+ setData(signalLine,$('showMACD').checked?sig:[]);
+}
 
-  var gain=0,loss=0;
-  for(var i=1;i<=period;i++){
-    var change=rows[i].close-rows[i-1].close;
-    gain+=Math.max(change,0);
-    loss+=Math.max(-change,0);
-  }
+function calculateKDJ(){
+ let len=Math.max(1,+$('kdjLen').value||9),k=50,d=50,ks=[],ds=[],js=[];
+ for(let i=0;i<rows.length;i++){
+  let high=-Infinity,low=Infinity;
+  if(i>=len-1){
+   for(let j=i-len+1;j<=i;j++){high=Math.max(high,rows[j].high);low=Math.min(low,rows[j].low)}
+   let rsv=high===low?50:(rows[i].close-low)/(high-low)*100;
+   k=(2*k+rsv)/3;d=(2*d+k)/3;
+   ks.push(k);ds.push(d);js.push(3*k-2*d);
+  }else{ks.push(null);ds.push(null);js.push(null)}
+ }
+ setData(kLine,$('showKDJ').checked?ks:[]);
+ setData(dLine,$('showKDJ').checked?ds:[]);
+ setData(jLine,$('showKDJ').checked?js:[]);
+}
 
-  var avgGain=gain/period,avgLoss=loss/period;
-  for(var j=period+1;j<rows.length;j++){
-    var diff=rows[j].close-rows[j-1].close;
-    avgGain=(avgGain*(period-1)+Math.max(diff,0))/period;
-    avgLoss=(avgLoss*(period-1)+Math.max(-diff,0))/period;
-  }
+function calculateOBV(){
+ let v=0,out=[];
+ for(let i=0;i<rows.length;i++){
+  if(i){if(rows[i].close>rows[i-1].close)v+=rows[i].volume;else if(rows[i].close<rows[i-1].close)v-=rows[i].volume}
+  out.push(v);
+ }
+ setData(obvLine,$('showOBV').checked?out:[]);
+}
 
-  var rsi=avgLoss===0?100:100-100/(1+avgGain/avgLoss);
-  $('rsiReadout').textContent='RSI('+period+'): '+rsi.toFixed(2);
+async function calculateOI(){
+ if(!$('showOI').checked||state.market!=='futures'){oiLine.setData([]);return}
+ try{
+  let url='https://fapi.binance.com/futures/data/openInterestHist?symbol='+state.symbol+'&period='+state.interval+'&limit=500';
+  let res=await fetch(url);if(!res.ok)throw Error('OI API '+res.status);
+  let data=await res.json();
+  let arr=data.map(x=>({time:localTime(+x.timestamp),value:+x.sumOpenInterest})).filter(x=>Number.isFinite(x.value));
+  oiLine.setData(arr);
+ }catch(e){console.warn('OI 로딩 실패',e);oiLine.setData([])}
 }
 
 function updateIndicators(){
-  if(!rows.length)return;
-  calculateIchimoku();
-  calculateMA();
-  calculateSupertrend();
-  calculateRSI();
+ if(!rows.length)return;
+ calculateIchimoku();calculateMA();calculateSupertrend();
+ calculateBB();calculateSAR();calculateRSI();
+ calculateMACD();calculateKDJ();calculateOBV();calculateOI();
 }
 
-var resizeObserver=new ResizeObserver(function(){
-  var el=$('chart');
-  chart.resize(el.clientWidth,el.clientHeight);
-  drawCloud();
-});
-resizeObserver.observe($('chart'));
-
-chart.timeScale().subscribeVisibleTimeRangeChange(drawCloud);
-chart.timeScale().subscribeVisibleLogicalRangeChange(function(){
-  drawCloud();
-  loadOlderCandles();
-});
-
-chart.subscribeCrosshairMove(function(param){
-  if(!param.time){showLast();return;}
-  for(var i=rows.length-1;i>=0;i--){
-    if(rows[i].time===param.time){showCandle(rows[i]);return;}
-  }
-});
+function updateVolume(){
+ volume.setData(rows.map(r=>({time:r.time,value:r.volume,color:r.close>=r.open?'#22c55e88':'#ef444488'})));
+}
 
 function closeSocket(){
-  if(socket){
-    socket.onclose=null;
-    socket.onmessage=null;
-    socket.close();
-    socket=null;
-  }
+ if(socket){socket.onclose=null;socket.close();socket=null}
 }
 
 function openSocket(id){
-  var url=API[state.market].ws+
-    state.symbol.toLowerCase()+
-    '@kline_'+state.interval;
-  var ws=new WebSocket(url);
-  socket=ws;
-
-  ws.onopen=function(){
-    if(id===token)setStatus('실시간 연결됨','live');
-  };
-
-  ws.onmessage=function(ev){
-    if(id!==token)return;
-    var k=JSON.parse(ev.data).k;
-    if(!k)return;
-
-    var r={
-      time:toLocalTime(k.t),
-      openTime:+k.t,
-      open:+k.o,
-      high:+k.h,
-      low:+k.l,
-      close:+k.c,
-      volume:+k.v
-    };
-
-    var last=rows[rows.length-1];
-    if(last&&last.time===r.time)rows[rows.length-1]=r;
-    else rows.push(r);
-
-    candleSeries.update({
-      time:r.time,open:r.open,high:r.high,low:r.low,close:r.close
-    });
-    volumeSeries.update({time:r.time,value:r.volume,color:volColor(r)});
-    showCandle(r);
-    updateIndicators();
-  };
-
-  ws.onerror=function(){
-    if(id===token)setStatus('실시간 연결 오류','error');
-  };
-
-  ws.onclose=function(){
-    if(id!==token)return;
-    setStatus('연결이 끊겼어요. 재연결 중...','error');
-    setTimeout(function(){if(id===token)openSocket(id);},3000);
-  };
+ let ws=new WebSocket(API[state.market].ws+state.symbol.toLowerCase()+'@kline_'+state.interval);
+ socket=ws;
+ ws.onopen=()=>{if(id===requestId)setStatus('실시간 연결','live')};
+ ws.onmessage=e=>{
+  if(id!==requestId)return;
+  let k=JSON.parse(e.data).k;
+  let r={time:localTime(+k.t),openTime:+k.t,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
+  let last=rows[rows.length-1];
+  if(last&&last.time===r.time)rows[rows.length-1]=r;else rows.push(r);
+  candles.update({time:r.time,open:r.open,high:r.high,low:r.low,close:r.close});
+  volume.update({time:r.time,value:r.volume,color:r.close>=r.open?'#22c55e88':'#ef444488'});
+  showPrice(r);updateIndicators();
+ };
+ ws.onerror=()=>{if(id===requestId)setStatus('실시간 연결 오류','error')};
+ ws.onclose=()=>{if(id===requestId){setStatus('재연결 중...');setTimeout(()=>{if(id===requestId)openSocket(id)},3000)}};
 }
 
 async function load(){
-  var id=++token;
-  closeSocket();
-  historyLoading=false;
-  hasMoreHistory=true;
-  setStatus('불러오는 중...');
-
-  try{
-    var url=API[state.market].rest+
-      '?symbol='+state.symbol+
-      '&interval='+state.interval+
-      '&limit=1000';
-
-    var response=await fetch(url);
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    var data=await response.json();
-    if(id!==token)return;
-
-    rows=data.map(function(k){
-      return {
-        time:toLocalTime(k[0]),
-        openTime:+k[0],
-        open:+k[1],
-        high:+k[2],
-        low:+k[3],
-        close:+k[4],
-        volume:+k[5]
-      };
-    });
-
-    if(!rows.length)throw new Error('데이터 없음');
-    setPrecision(rows[rows.length-1].close);
-
-    candleSeries.setData(rows.map(function(r){
-      return {time:r.time,open:r.open,high:r.high,low:r.low,close:r.close};
-    }));
-
-    volumeSeries.setData(rows.map(function(r){
-      return {time:r.time,value:r.volume,color:volColor(r)};
-    }));
-
-    updateIndicators();
-    chart.timeScale().fitContent();
-    showLast();
-    drawCloud();
-    hasMoreHistory=data.length===1000;
-    openSocket(id);
-
-  }catch(e){
-    if(id!==token)return;
-    console.error(e);
-    setStatus('데이터를 불러오지 못했어요. Binance 접속을 확인해 주세요.','error');
-  }
+ let id=++requestId;closeSocket();olderBusy=false;moreHistory=true;setStatus('데이터 로딩 중...');
+ try{
+  let url=API[state.market].rest+'?symbol='+state.symbol+'&interval='+state.interval+'&limit=1000';
+  let res=await fetch(url);if(!res.ok)throw Error('HTTP '+res.status);
+  let data=await res.json();if(id!==requestId)return;
+  rows=data.map(k=>({time:localTime(+k[0]),openTime:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
+  candles.setData(rows.map(r=>({time:r.time,open:r.open,high:r.high,low:r.low,close:r.close})));
+  updateVolume();updateIndicators();chart.timeScale().fitContent();pane.timeScale().fitContent();
+  if(rows.length)showPrice(rows[rows.length-1]);
+  moreHistory=data.length===1000;openSocket(id);
+ }catch(e){if(id===requestId){console.error(e);setStatus('차트 데이터 로딩 실패','error')}}
 }
 
-async function loadOlderCandles(){
-  if(historyLoading||!hasMoreHistory||!rows.length)return;
-  var id=token;
-  var oldest=rows[0];
-  if(!oldest.openTime)return;
-
-  var visible=chart.timeScale().getVisibleLogicalRange();
-  if(!visible||visible.from>80)return;
-
-  historyLoading=true;
-  setStatus('과거 캔들 불러오는 중...');
-
-  try{
-    var url=API[state.market].rest+
-      '?symbol='+state.symbol+
-      '&interval='+state.interval+
-      '&endTime='+(oldest.openTime-1)+
-      '&limit=1000';
-
-    var response=await fetch(url);
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    var data=await response.json();
-    if(id!==token)return;
-
-    var older=data.map(function(k){
-      return {
-        time:toLocalTime(k[0]),
-        openTime:+k[0],
-        open:+k[1],
-        high:+k[2],
-        low:+k[3],
-        close:+k[4],
-        volume:+k[5]
-      };
-    }).filter(function(r){return r.time<oldest.time;});
-
-    if(!older.length){
-      hasMoreHistory=false;
-      historyLoading=false;
-      setStatus('과거 데이터의 시작 지점입니다.','live');
-      return;
-    }
-
-    var previousRange=chart.timeScale().getVisibleLogicalRange();
-    var addedCount=older.length;
-    rows=older.concat(rows);
-
-    candleSeries.setData(rows.map(function(r){
-      return {time:r.time,open:r.open,high:r.high,low:r.low,close:r.close};
-    }));
-
-    volumeSeries.setData(rows.map(function(r){
-      return {time:r.time,value:r.volume,color:volColor(r)};
-    }));
-
-    updateIndicators();
-    drawCloud();
-
-    if(previousRange){
-      chart.timeScale().setVisibleLogicalRange({
-        from:previousRange.from+addedCount,
-        to:previousRange.to+addedCount
-      });
-    }
-
-    hasMoreHistory=data.length===1000;
-    historyLoading=false;
-    setStatus('실시간 연결됨','live');
-
-  }catch(e){
-    if(id!==token)return;
-    console.error(e);
-    historyLoading=false;
-    setStatus('과거 데이터 로딩 실패. 다시 왼쪽으로 이동해 주세요.','error');
-  }
+async function loadOlder(){
+ if(olderBusy||!moreHistory||!rows.length)return;
+ let range=chart.timeScale().getVisibleLogicalRange();
+ if(!range||range.from>60)return;
+ olderBusy=true;let id=requestId,old=rows[0];
+ try{
+  let url=API[state.market].rest+'?symbol='+state.symbol+'&interval='+state.interval+'&endTime='+(old.openTime-1)+'&limit=1000';
+  let res=await fetch(url);if(!res.ok)throw Error('history');
+  let data=await res.json();if(id!==requestId)return;
+  let older=data.map(k=>({time:localTime(+k[0]),openTime:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]})).filter(r=>r.time<old.time);
+  if(!older.length){moreHistory=false;olderBusy=false;return}
+  let prev=chart.timeScale().getVisibleLogicalRange();
+  rows=older.concat(rows);
+  candles.setData(rows.map(r=>({time:r.time,open:r.open,high:r.high,low:r.low,close:r.close})));
+  updateVolume();updateIndicators();
+  if(prev)chart.timeScale().setVisibleLogicalRange({from:prev.from+older.length,to:prev.to+older.length});
+  moreHistory=data.length===1000;olderBusy=false;
+ }catch(e){olderBusy=false;console.warn(e)}
 }
 
-SYMBOLS.forEach(function(symbol){
-  var option=document.createElement('option');
-  option.value=symbol;
-  option.textContent=symbol.replace('USDT',' / USDT');
-  $('symbolSelect').appendChild(option);
+chart.timeScale().subscribeVisibleLogicalRangeChange(loadOlder);
+chart.timeScale().subscribeVisibleTimeRangeChange(()=>drawAll());
+chart.subscribeCrosshairMove(p=>{
+ if(!p.time){if(rows.length)showPrice(rows[rows.length-1]);return}
+ let r=rows.find(x=>x.time===p.time);if(r)showPrice(r);
 });
 
-$('symbolSelect').value=state.symbol;
-$('symbolSelect').addEventListener('change',function(e){
-  state.symbol=e.target.value;
-  load();
+$('symbolSelect').onchange=e=>{state.symbol=e.target.value;load();scheduleSave()};
+$('intervalSelect').onchange=e=>{state.interval=e.target.value;load();scheduleSave()};
+$('marketGroup').onclick=e=>{
+ let b=e.target.closest('button[data-market]');if(!b)return;
+ state.market=b.dataset.market;
+ [...$('marketGroup').children].forEach(x=>x.classList.toggle('active',x===b));
+ load();scheduleSave();
+};
+
+$('indicatorBtn').onclick=()=>$('indicatorPanel').classList.toggle('open');
+$('closePanel').onclick=()=>$('indicatorPanel').classList.remove('open');
+
+$('indicatorPanel').addEventListener('change',()=>{
+ updateIndicators();scheduleSave();
 });
 
-// 시간봉 선택 UI
-function renderIntervalButtons(){
-  $('intervalGroup').innerHTML='';
-  visibleIntervals.forEach(function(interval){
-    var button=document.createElement('button');
-    button.textContent=interval;
-    button.dataset.interval=interval;
-    if(interval===state.interval)button.className='on';
-    $('intervalGroup').appendChild(button);
-  });
+$('resetBtn').onclick=()=>{
+ location.reload();
+};
+
+const canvas=$('drawCanvas'),ctx=canvas.getContext('2d');
+function resizeCanvas(){
+ let r=$('chart').getBoundingClientRect(),dpr=devicePixelRatio||1;
+ canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
+ canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';
+ ctx.setTransform(dpr,0,0,dpr,0,0);drawAll();
+}
+new ResizeObserver(resizeCanvas).observe($('chart'));
+
+function pointFor(d){
+ let x=chart.timeScale().timeToCoordinate(d.time);
+ let y=candles.priceToCoordinate(d.price);
+ return {x,y};
+}
+function drawAll(){
+ if(!ctx)return;
+ let r=$('chart').getBoundingClientRect(),w=r.width,h=r.height;
+ ctx.clearRect(0,0,w,h);
+ if(drawHidden)return;
+ drawings.forEach((d,i)=>{
+  let a=pointFor(d.a),b=d.b?pointFor(d.b):null;
+  if(a.x===null||a.y===null)return;
+  ctx.save();ctx.strokeStyle=d.color||'#facc15';ctx.fillStyle=d.color||'#facc15';ctx.lineWidth=d.id===selectedDrawing?2:1.3;
+  if(d.type==='vertical'){ctx.beginPath();ctx.moveTo(a.x,0);ctx.lineTo(a.x,h);ctx.stroke()}
+  else if(d.type==='horizontal'||d.type==='ray'){ctx.beginPath();ctx.moveTo(d.type==='ray'?a.x:0,a.y);ctx.lineTo(w,a.y);ctx.stroke()}
+  else if(b){
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+   if(d.type==='measure'){
+    let diff=(d.b.price-d.a.price)/d.a.price*100;
+    ctx.fillText((diff>=0?'+':'')+diff.toFixed(2)+'%',(a.x+b.x)/2,(a.y+b.y)/2-8);
+   }
+  }
+  if(d.type==='text')ctx.fillText(d.text||'텍스트',a.x,a.y);
+  ctx.beginPath();ctx.arc(a.x,a.y,3,0,Math.PI*2);ctx.fill();
+  if(b){ctx.beginPath();ctx.arc(b.x,b.y,3,0,Math.PI*2);ctx.fill()}
+  ctx.restore();
+ });
 }
 
-function renderIntervalChoices(){
-  $('intervalChoices').innerHTML='';
-  INTERVALS.forEach(function(interval){
-    var label=document.createElement('label');
-    var checkbox=document.createElement('input');
-    checkbox.type='checkbox';
-    checkbox.value=interval;
-    checkbox.checked=visibleIntervals.indexOf(interval)!==-1;
-    label.appendChild(checkbox);
-    label.appendChild(document.createTextNode(interval));
-    $('intervalChoices').appendChild(label);
-  });
+function snapPoint(x,y){
+ let time=chart.timeScale().coordinateToTime(x);
+ let price=candles.coordinateToPrice(y);
+ if(!time||price===null)return null;
+ if(magnet&&rows.length){
+  let nearest=rows.reduce((a,b)=>Math.abs(b.time-time)<Math.abs(a.time-time)?b:a,rows[0]);
+  time=nearest.time;
+  price=nearest.close;
+ }
+ return {time,price};
 }
 
-renderIntervalButtons();
-renderIntervalChoices();
+function setTool(t){
+ currentTool=t;
+ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
+ canvas.classList.toggle('enabled',t!=='none');
+}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$('drawBtn').onclick=()=>setTool(currentTool==='none'?'trend':'none');
+$('magnetBtn').onclick=()=>{magnet=!magnet;$('magnetBtn').textContent='자석 '+(magnet?'ON':'OFF')};
+$('hideDrawingsBtn').onclick=()=>{drawHidden=!drawHidden;$('hideDrawingsBtn').textContent=drawHidden?'전체 표시':'전체 숨김';drawAll()};
+$('lockDrawingsBtn').onclick=()=>{allLocked=!allLocked;$('lockDrawingsBtn').textContent=allLocked?'전체 잠금 해제':'전체 잠금'};
+$('deleteDrawBtn').onclick=()=>{if(selectedDrawing!==null){drawings=drawings.filter(d=>d.id!==selectedDrawing);selectedDrawing=null;renderDrawingList();drawAll();scheduleSave()}};
 
-$('intervalEditBtn').addEventListener('click',function(){
-  $('intervalEditor').classList.toggle('open');
+canvas.addEventListener('pointerdown',e=>{
+ if(currentTool==='none'||allLocked)return;
+ let rect=canvas.getBoundingClientRect(),p=snapPoint(e.clientX-rect.left,e.clientY-rect.top);
+ if(!p)return;
+ if(currentTool==='text'){
+  let text=prompt('표시할 텍스트를 입력하세요');
+  if(text){drawings.push({id:Date.now(),type:'text',a:p,text,color:'#facc15',locked:false})}
+  renderDrawingList();drawAll();scheduleSave();return;
+ }
+ if(currentTool==='vertical'||currentTool==='horizontal'||currentTool==='ray'){
+  drawings.push({id:Date.now(),type:currentTool,a:p,color:'#facc15',locked:false});
+  renderDrawingList();drawAll();scheduleSave();return;
+ }
+ drawStart=p;
+});
+canvas.addEventListener('pointerup',e=>{
+ if(!drawStart)return;
+ let rect=canvas.getBoundingClientRect(),p=snapPoint(e.clientX-rect.left,e.clientY-rect.top);
+ if(p){
+  drawings.push({id:Date.now(),type:currentTool,a:drawStart,b:p,color:'#facc15',locked:false});
+  renderDrawingList();drawAll();scheduleSave();
+ }
+ drawStart=null;
 });
 
-$('intervalChoices').addEventListener('change',function(e){
-  var checkbox=e.target;
-  if(checkbox.tagName!=='INPUT')return;
-
-  var next=visibleIntervals.slice();
-  if(checkbox.checked){
-    if(next.indexOf(checkbox.value)===-1)next.push(checkbox.value);
-  }else{
-    next=next.filter(function(item){return item!==checkbox.value;});
-  }
-
-  if(next.length===0){
-    checkbox.checked=true;
-    return;
-  }
-
-  visibleIntervals=INTERVALS.filter(function(item){
-    return next.indexOf(item)!==-1;
+function renderDrawingList(){
+ let el=$('drawingList');el.innerHTML='';
+ drawings.forEach(d=>{
+  let row=document.createElement('div');row.className='draw-item';
+  let name=document.createElement('span');name.textContent=d.type+' #'+d.id;
+  let lock=document.createElement('button');lock.textContent=d.locked?'잠금 해제':'잠금';
+  lock.onclick=()=>{d.locked=!d.locked;renderDrawingList();scheduleSave()};
+  let del=document.createElement('button');del.textContent='삭제';
+  del.onclick=()=>{drawings=drawings.filter(x=>x.id!==d.id);renderDrawingList();drawAll();scheduleSave()};
+  let sel=document.createElement('button');sel.textContent='선택';
+  sel.onclick=()=>{selectedDrawing=d.id;drawAll()};
+  row.append(name,lock,sel,del);el.appendChild(row);
+ });
+}
+function serialize(){
+ let controls={};
+ document.querySelectorAll('#indicatorPanel input,#indicatorPanel select').forEach(el=>{
+  if(el.id&&el.id!=='syncCode')controls[el.id]=el.type==='checkbox'?el.checked:el.value;
+ });
+ return {state,controls,drawings,drawHidden,allLocked};
+}
+function applySettings(data){
+ if(!data||typeof data!=='object')throw Error('설정 형식 오류');
+ if(data.state){
+  if(['spot','futures'].includes(data.state.market))state.market=data.state.market;
+  if(SYMBOLS.includes(data.state.symbol))state.symbol=data.state.symbol;
+  if(INTERVALS.includes(data.state.interval))state.interval=data.state.interval;
+ }
+ Object.entries(data.controls||{}).forEach(([id,v])=>{
+  let el=$(id);if(!el)return;
+  if(el.type==='checkbox')el.checked=!!v;else el.value=String(v);
+ });
+ if(Array.isArray(data.drawings))drawings=data.drawings;
+ drawHidden=!!data.drawHidden;allLocked=!!data.allLocked;
+ $('symbolSelect').value=state.symbol;$('intervalSelect').value=state.interval;
+ [...$('marketGroup').children].forEach(b=>b.classList.toggle('active',b.dataset.market===state.market));
+ renderDrawingList();updateIndicators();drawAll();
+}
+function scheduleSave(){
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(()=>{
+  try{localStorage.setItem('coinChartProSettings',JSON.stringify(serialize()))}
+  catch(e){console.warn('저장 실패',e)}
+ },500);
+}
+function restoreLocal(){
+ try{let raw=localStorage.getItem('coinChartProSettings');if(raw)applySettings(JSON.parse(raw))}
+ catch(e){console.warn('복원 실패',e)}
+}
+async function cloud(action){
+ let code=$('syncCode').value.trim();
+ if(code.length<16){$('syncStatus').textContent='동기화 코드는 16자 이상이어야 합니다.';return}
+ $('syncStatus').textContent='처리 중...';
+ try{
+  let body={action,syncCode:code};
+  if(action==='save')body.data=serialize();
+  let res=await fetch('https://coin-chart-sync.0701502.workers.dev/',{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
   });
+  let result=await res.json();
+  if(!res.ok||!result.success)throw Error(result.error||'동기화 오류');
+  if(action==='load'){
+   if(!result.exists){$('syncStatus').textContent='저장된 설정이 없습니다.';return}
+   applySettings(result.data);load();
+   $('syncStatus').textContent='설정을 불러왔습니다.';
+  }else $('syncStatus').textContent='저장 완료';
+ }catch(e){$('syncStatus').textContent='실패: '+e.message}
+}
+$('saveCloud').onclick=()=>cloud('save');
+$('loadCloud').onclick=()=>cloud('load');
+$('syncBtn').onclick=()=>$('indicatorPanel').classList.add('open');
 
-  if(visibleIntervals.indexOf(state.interval)===-1){
-    state.interval=visibleIntervals[0];
-    load();
-  }
-  renderIntervalButtons();
-});
-
-$('intervalGroup').addEventListener('click',function(e){
-  var button=e.target.closest('button');
-  if(!button)return;
-  state.interval=button.dataset.interval;
-  Array.prototype.forEach.call($('intervalGroup').children,function(el){
-    el.className=el===button?'on':'';
-  });
-  load();
-});
-
-// 현물 / 선물
-$('marketGroup').addEventListener('click',function(e){
-  var button=e.target.closest('button');
-  if(!button)return;
-  state.market=button.dataset.market;
-  Array.prototype.forEach.call($('marketGroup').children,function(el){
-    el.className=el===button?'on':'';
-  });
-  load();
-});
-
-// 설정 패널
-$('indicatorBtn').addEventListener('click',function(){
-  $('indicatorPanel').classList.toggle('open');
-});
-$('closeIndicators').addEventListener('click',function(){
-  $('indicatorPanel').classList.remove('open');
-});
-$('indicatorPanel').addEventListener('change',function(){
-  updateIndicators();
-});
-
-// 기본 설정 복원
-$('resetIndicators').addEventListener('click',function(){
-  var defaults={
-    tenkanLen:9,kijunLen:26,spanBLen:52,displace:26,
-    tenkanWidth:1,kijunWidth:1,spanAWidth:1,spanBWidth:1,chikouWidth:1,
-    tenkanColor:'#2962ff',kijunColor:'#f23645',
-    spanAColor:'#089981',spanBColor:'#f23645',chikouColor:'#ab47bc',
-    cloudUpColor:'#089981',cloudDownColor:'#f23645',cloudOpacity:18,
-    atrLen:10,factor:3,superUpColor:'#22c55e',
-    superDownColor:'#ef4444',superWidth:2,rsiLen:15,rsiColor:'#f59e0b'
-  };
-
-  Object.keys(defaults).forEach(function(key){$(key).value=defaults[key];});
-
-  [
-    'showTenkan','showKijun','showSpanA','showSpanB',
-    'showChikou','showCloud','showSupertrend'
-  ].forEach(function(key){$(key).checked=true;});
-
-  $('showRSI').checked=false;
-
-  for(var i=0;i<10;i++){
-    var d=maDefaults[i];
-    $('maPeriod'+i).value=d.period;
-    $('maType'+i).value=d.type;
-    $('maColor'+i).value=d.color;
-    $('maWidth'+i).value=d.width;
-    $('maShow'+i).checked=d.show;
-  }
-  updateIndicators();
-});
-
-applyColors();
+restoreLocal();
+resizeCanvas();
 load();
 
 })();
