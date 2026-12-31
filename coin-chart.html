@@ -37,7 +37,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .row{display:flex;align-items:center;gap:7px;margin:7px 0;flex-wrap:wrap}
 .row label{min-width:50px;flex:1}
 input[type=number]{width:65px;padding:5px;background:#111820;border:1px solid #394555;border-radius:5px}
-input[type=color]{width:34px;height:27px;padding:1px;background:#111820;border:1px solid #394555}
+input[type=color]{width:34px;height:27px;padding:1px;background:#111820;border:1px solid #394555;cursor:pointer}
 input[type=checkbox]{accent-color:#60a5fa}
 input[type=range]{accent-color:#60a5fa;min-width:100px;flex:1}
 .width-control{display:flex;align-items:center;gap:5px}
@@ -118,30 +118,36 @@ header button,header select{font-size:11px;padding:6px}
       <div class="row">
         <input id="showTenkan" type="checkbox" checked><label>전환선</label>
         <span class="width-control">굵기 <input id="tenkanWidth" type="number" min="1" max="4" value="1"></span>
+        <span class="small">색상</span><input id="tenkanColor" type="color" value="#2962ff">
       </div>
       <div class="row">
         <input id="showKijun" type="checkbox" checked><label>기준선</label>
         <span class="width-control">굵기 <input id="kijunWidth" type="number" min="1" max="4" value="1"></span>
+        <span class="small">색상</span><input id="kijunColor" type="color" value="#f23645">
       </div>
       <div class="row">
         <input id="showSpanA" type="checkbox" checked><label>선행스팬 A</label>
         <span class="width-control">굵기 <input id="spanAWidth" type="number" min="1" max="4" value="1"></span>
+        <span class="small">색상</span><input id="spanAColor" type="color" value="#089981">
       </div>
       <div class="row">
         <input id="showSpanB" type="checkbox" checked><label>선행스팬 B</label>
         <span class="width-control">굵기 <input id="spanBWidth" type="number" min="1" max="4" value="1"></span>
+        <span class="small">색상</span><input id="spanBColor" type="color" value="#f23645">
       </div>
       <div class="row">
         <input id="showChikou" type="checkbox" checked><label>후행스팬</label>
         <span class="width-control">굵기 <input id="chikouWidth" type="number" min="1" max="4" value="1"></span>
+        <span class="small">색상</span><input id="chikouColor" type="color" value="#ab47bc">
       </div>
-      <div class="row"><input id="showCloud" type="checkbox" checked><label>구름대 표시 (선행스팬 A/B)</label></div>
+      <div class="row"><input id="showCloud" type="checkbox" checked><label>구름대 경계선 표시 (선행스팬 A/B)</label></div>
     </div>
 
     <div class="section">
       <div class="section-title">Supertrend</div>
       <div class="row"><input id="showST" type="checkbox" checked><label>표시</label> ATR <input id="atrLen" type="number" value="10"> 배수 <input id="stFactor" type="number" value="3" step=".1"></div>
       <div class="row">선 굵기 <input id="stWidth" type="number" min="1" max="4" value="2"></div>
+      <div class="row">상승 색상 <input id="stUpColor" type="color" value="#22c55e"> 하락 색상 <input id="stDownColor" type="color" value="#ef4444"></div>
     </div>
 
     <div class="section">
@@ -153,19 +159,21 @@ header button,header select{font-size:11px;padding:6px}
       <div class="section-title">볼린저밴드</div>
       <div class="row"><input id="showBB" type="checkbox"><label>표시</label> 기간 <input id="bbLen" type="number" value="20"> 배수 <input id="bbMult" type="number" value="2" step=".1"></div>
       <div class="row">선 굵기 <input id="bbWidth" type="number" min="1" max="4" value="1"></div>
+      <div class="row">상단 <input id="bbUpperColor" type="color" value="#8b5cf6"> 중앙 <input id="bbMiddleColor" type="color" value="#8b5cf6"> 하단 <input id="bbLowerColor" type="color" value="#8b5cf6"></div>
       <div class="small">볼린저밴드는 메인 캔들 차트 위에 표시됩니다.</div>
     </div>
 
     <div class="section">
       <div class="section-title">Parabolic SAR</div>
       <div class="row"><input id="showSAR" type="checkbox"><label>표시</label> 시작 <input id="sarStep" type="number" value=".02" step=".001"> 최대 <input id="sarMax" type="number" value=".2" step=".01"></div>
-      <div class="row">선 굵기 <input id="sarWidth" type="number" min="1" max="4" value="2"></div>
+      <div class="row">점 크기 <input id="sarWidth" type="number" min="1" max="4" value="2"> 점 색상 <input id="sarColor" type="color" value="#fbbf24"></div>
+      <div class="small">SAR은 선 없이 점으로 표시됩니다.</div>
     </div>
 
     <div class="section">
       <div class="section-title">RSI</div>
       <div class="row"><input id="showRSI" type="checkbox" checked><label>표시</label> 기간 <input id="rsiLen" type="number" value="15"></div>
-      <div class="row">선 굵기 <input id="rsiWidth" type="number" min="1" max="4" value="1"></div>
+      <div class="row">선 굵기 <input id="rsiWidth" type="number" min="1" max="4" value="1"> 색상 <input id="rsiColor" type="color" value="#f59e0b"></div>
     </div>
 
     <div class="section">
@@ -182,22 +190,24 @@ header button,header select{font-size:11px;padding:6px}
       <div class="section-title">MACD</div>
       <div class="row"><input id="showMACD" type="checkbox"><label>표시</label> 빠름 <input id="macdFast" type="number" value="12"> 느림 <input id="macdSlow" type="number" value="26"> 신호 <input id="macdSignal" type="number" value="9"></div>
       <div class="row">MACD 굵기 <input id="macdWidth" type="number" min="1" max="4" value="1"> 신호선 굵기 <input id="signalWidth" type="number" min="1" max="4" value="1"></div>
+      <div class="row">MACD 색상 <input id="macdColor" type="color" value="#60a5fa"> 신호선 색상 <input id="signalColor" type="color" value="#f59e0b"></div>
     </div>
 
     <div class="section">
       <div class="section-title">KDJ</div>
       <div class="row"><input id="showKDJ" type="checkbox"><label>표시</label> 기간 <input id="kdjLen" type="number" value="9"></div>
       <div class="row">선 굵기 <input id="kdjWidth" type="number" min="1" max="4" value="1"></div>
+      <div class="row">K 색상 <input id="kColor" type="color" value="#60a5fa"> D 색상 <input id="dColor" type="color" value="#f59e0b"> J 색상 <input id="jColor" type="color" value="#c084fc"></div>
     </div>
 
     <div class="section">
       <div class="section-title">OBV</div>
-      <div class="row"><input id="showOBV" type="checkbox"><label>표시</label> 선 굵기 <input id="obvWidth" type="number" min="1" max="4" value="1"></div>
+      <div class="row"><input id="showOBV" type="checkbox"><label>표시</label> 선 굵기 <input id="obvWidth" type="number" min="1" max="4" value="1"> 색상 <input id="obvColor" type="color" value="#22c55e"></div>
     </div>
 
     <div class="section">
       <div class="section-title">선물 미결제약정 (OI)</div>
-      <div class="row"><input id="showOI" type="checkbox"><label>표시 (선물 전용)</label> 선 굵기 <input id="oiWidth" type="number" min="1" max="4" value="1"></div>
+      <div class="row"><input id="showOI" type="checkbox"><label>표시 (선물 전용)</label> 선 굵기 <input id="oiWidth" type="number" min="1" max="4" value="1"> 색상 <input id="oiColor" type="color" value="#f97316"></div>
       <div class="small">Binance Futures OI 이력 API를 사용합니다. 제공 기간 및 심볼에 따라 데이터가 없을 수 있습니다.</div>
     </div>
 
@@ -269,7 +279,15 @@ const L={
  spanA:line('#089981'),spanB:line('#f23645'),
  chikou:line('#ab47bc'),st:line('#22c55e',2),
  bbU:line('#8b5cf6'),bbM:line('#8b5cf6'),bbL:line('#8b5cf6'),
- sar:line('#fbbf24',2)
+ sar:chart.addLineSeries({
+  color:'#fbbf24',
+  lineVisible:false,
+  pointMarkersVisible:true,
+  pointMarkersRadius:3,
+  priceLineVisible:false,
+  lastValueVisible:false,
+  crosshairMarkerVisible:false
+ })
 };
 
 let maLines=[];
@@ -315,8 +333,9 @@ const oiLine=pane.addLineSeries({color:'#f97316',lineWidth:1,priceLineVisible:fa
 const rsiLine=pane.addLineSeries({color:'#f59e0b',lineWidth:1,priceLineVisible:false});
 
 function boundedWidth(id,defaultValue=1){
- return Math.max(1,Math.min(4,Math.floor(+$ (id).value||defaultValue)));
+ return Math.max(1,Math.min(4,Math.floor(+$(id).value||defaultValue)));
 }
+
 function applyLineWidths(){
  const widths={
   tenkan:boundedWidth('tenkanWidth'),
@@ -328,21 +347,36 @@ function applyLineWidths(){
   bb:boundedWidth('bbWidth'),
   sar:boundedWidth('sarWidth',2)
  };
- L.tenkan.applyOptions({lineWidth:widths.tenkan});
- L.kijun.applyOptions({lineWidth:widths.kijun});
- L.spanA.applyOptions({lineWidth:widths.spanA});
- L.spanB.applyOptions({lineWidth:widths.spanB});
- L.chikou.applyOptions({lineWidth:widths.chikou});
- L.st.applyOptions({lineWidth:widths.st});
- [L.bbU,L.bbM,L.bbL].forEach(s=>s.applyOptions({lineWidth:widths.bb}));
- L.sar.applyOptions({lineWidth:widths.sar});
 
- macdLine.applyOptions({lineWidth:boundedWidth('macdWidth')});
- signalLine.applyOptions({lineWidth:boundedWidth('signalWidth')});
- [kLine,dLine,jLine].forEach(s=>s.applyOptions({lineWidth:boundedWidth('kdjWidth')}));
- obvLine.applyOptions({lineWidth:boundedWidth('obvWidth')});
- oiLine.applyOptions({lineWidth:boundedWidth('oiWidth')});
- rsiLine.applyOptions({lineWidth:boundedWidth('rsiWidth')});
+ L.tenkan.applyOptions({lineWidth:widths.tenkan,color:$('tenkanColor').value});
+ L.kijun.applyOptions({lineWidth:widths.kijun,color:$('kijunColor').value});
+ L.spanA.applyOptions({lineWidth:widths.spanA,color:$('spanAColor').value});
+ L.spanB.applyOptions({lineWidth:widths.spanB,color:$('spanBColor').value});
+ L.chikou.applyOptions({lineWidth:widths.chikou,color:$('chikouColor').value});
+
+ L.st.applyOptions({lineWidth:widths.st,color:$('stUpColor').value});
+
+ L.bbU.applyOptions({lineWidth:widths.bb,color:$('bbUpperColor').value});
+ L.bbM.applyOptions({lineWidth:widths.bb,color:$('bbMiddleColor').value});
+ L.bbL.applyOptions({lineWidth:widths.bb,color:$('bbLowerColor').value});
+
+ L.sar.applyOptions({
+  color:$('sarColor').value,
+  lineVisible:false,
+  pointMarkersVisible:true,
+  pointMarkersRadius:Math.max(2,widths.sar+1)
+ });
+
+ macdLine.applyOptions({lineWidth:boundedWidth('macdWidth'),color:$('macdColor').value});
+ signalLine.applyOptions({lineWidth:boundedWidth('signalWidth'),color:$('signalColor').value});
+
+ kLine.applyOptions({lineWidth:boundedWidth('kdjWidth'),color:$('kColor').value});
+ dLine.applyOptions({lineWidth:boundedWidth('kdjWidth'),color:$('dColor').value});
+ jLine.applyOptions({lineWidth:boundedWidth('kdjWidth'),color:$('jColor').value});
+
+ obvLine.applyOptions({lineWidth:boundedWidth('obvWidth'),color:$('obvColor').value});
+ oiLine.applyOptions({lineWidth:boundedWidth('oiWidth'),color:$('oiColor').value});
+ rsiLine.applyOptions({lineWidth:boundedWidth('rsiWidth'),color:$('rsiColor').value});
 }
 
 function setPaneHeight(){
@@ -447,6 +481,9 @@ function calculateMA(){
 function calculateSupertrend(){
  let n=rows.length,len=Math.max(1,+$('atrLen').value||10),factor=+$('stFactor').value||3;
  let tr=[],atr=[],upper=[],lower=[],dir=[],out=[];
+ const upColor=$('stUpColor').value;
+ const downColor=$('stDownColor').value;
+
  for(let i=0;i<n;i++){
   let pc=i?rows[i-1].close:rows[i].close;
   tr[i]=Math.max(rows[i].high-rows[i].low,Math.abs(rows[i].high-pc),Math.abs(rows[i].low-pc));
@@ -463,7 +500,7 @@ function calculateSupertrend(){
   out[i]=dir[i]===-1?lower[i]:upper[i];
  }
  let arr=[];
- out.forEach((v,i)=>{if(v!==null)arr.push({time:rows[i].time,value:v,color:dir[i]===-1?'#22c55e':'#ef4444'})});
+ out.forEach((v,i)=>{if(v!==null)arr.push({time:rows[i].time,value:v,color:dir[i]===-1?upColor:downColor})});
  L.st.setData($('showST').checked?arr:[]);
 }
 
