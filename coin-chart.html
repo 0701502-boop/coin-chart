@@ -6,14 +6,14 @@
 <title>Coin Chart Pro</title>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{--bg:#12161c;--panel:#1a2029;--line:#303b49;--text:#e6ebf2;--muted:#8b96a5;--blue:#60a5fa}
+:root{--bg:#1e222d;--panel:#262b38;--line:#3a4152;--text:#e6ebf2;--muted:#8b96a5;--blue:#60a5fa}
 *{box-sizing:border-box}
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font-family:Arial,"Malgun Gothic",sans-serif}
 button,select,input{font:inherit;color:var(--text)}
 button,select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;cursor:pointer}
 button.active{background:var(--blue);color:#08111e}
 button:disabled{opacity:.4;cursor:not-allowed}
-input[type=number],input[type=password]{width:65px;padding:4px;background:#111820;border:1px solid var(--line);border-radius:5px}
+input[type=number],input[type=password]{width:65px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:5px}
 input[type=password]{width:160px}
 input[type=color]{width:34px;height:26px;padding:1px;background:none;border:1px solid var(--line)}
 input[type=range]{flex:1;min-width:90px;accent-color:var(--blue)}
@@ -42,20 +42,28 @@ section h4{margin:12px 0 6px;padding-top:9px;border-top:1px solid var(--line)}
 #drawList .row{font-size:11px;margin:0;padding:4px}
 #drawList .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #drawList .sel{background:#293545}
+#work{flex:1;min-height:0;display:flex}
+main{min-width:0}
+#side{width:48px;flex-shrink:0;display:flex;flex-direction:column;gap:4px;padding:6px 3px;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line)}
+#side button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0;border-color:transparent;background:transparent;font-size:9px;white-space:nowrap}
+#side button b{font-size:17px;font-weight:normal;line-height:20px}
+#side button.active{background:var(--blue)}
+#textOpts,#indMenu{position:absolute;left:8px;top:8px;z-index:15;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px}
+#textOpts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#indMenu{z-index:25;display:flex;flex-direction:column;gap:2px;min-width:180px;max-height:calc(100% - 16px);overflow:auto}
+#indMenu button{text-align:left;border-color:transparent;background:transparent}
+#textOpts[hidden],#indMenu[hidden]{display:none}
 </style>
 </head>
 <body>
 <header>
+ <button id="indBtn">ƒx 지표 ▾</button>
  <button data-market="spot">현물</button><button data-market="futures">선물</button>
  <select id="symbol"></select><select id="interval"></select>
  <button data-open>지표 설정</button><button id="drawBtn">그리기</button><button data-open>동기화</button>
  <span id="status">연결 대기</span>
 </header>
 <div id="tools">
- <button data-tool="none">선택</button><button data-tool="trend">추세선</button><button data-tool="horizontal">수평선</button><button data-tool="ray">수평 레이</button><button data-tool="vertical">수직선</button><button data-tool="measure">측정</button><button data-tool="text">텍스트</button>
- <label>글자색 <input id="textColor" type="color" value="#facc15"></label>
- <label>크기 <input id="textSize" type="number" min="8" max="48" value="14"></label>
- <button id="editText">텍스트 수정</button>
  <label>선 색상 <input id="lineColor" type="color" value="#facc15"></label>
  <label>굵기 <input id="lineWidth" type="number" min="1" max="5" value="1"></label>
  <label>투명도 <input id="lineOpacity" type="range" min="0" max="100" value="100"></label>
@@ -65,11 +73,28 @@ section h4{margin:12px 0 6px;padding-top:9px;border-top:1px solid var(--line)}
  <button id="magnet">자석 OFF</button><button id="hideAll">전체 숨김</button><button id="lockAll">전체 잠금</button>
 </div>
 <div class="info"><span id="price">-</span><span id="rsiTop">RSI: -</span><span id="ohlc"></span></div>
+<div id="work">
+ <nav id="side">
+  <button data-tool="none" title="선택"><b>↖</b>선택</button>
+  <button data-tool="trend" title="추세선"><b>╱</b>추세선</button>
+  <button data-tool="horizontal" title="수평선"><b>─</b>수평선</button>
+  <button data-tool="ray" title="레이"><b>•─</b>레이</button>
+  <button data-tool="vertical" title="수직선"><b>│</b>수직선</button>
+  <button data-tool="measure" title="측정"><b>↕</b>측정</button>
+  <button data-tool="text" title="텍스트"><b>T</b>텍스트</button>
+ </nav>
 <main>
  <div id="chart"><canvas id="cloud"></canvas><canvas id="draw"></canvas><div id="countdown" hidden></div></div>
  <div id="pane"></div>
  <div id="panel"></div>
+ <div id="indMenu" hidden></div>
+ <div id="textOpts" hidden>
+  <label>글자색 <input id="textColor" type="color" value="#facc15"></label>
+  <label>크기 <input id="textSize" type="number" min="8" max="48" value="14"></label>
+  <button id="editText">텍스트 수정</button>
+ </div>
 </main>
+</div>
 
 <script>
 (()=>{
@@ -126,11 +151,13 @@ $('panel').innerHTML='<h3>차트 설정</h3>'+
  row('<button id="reset">지표 기본값</button>','<button id="close">닫기</button>');
 
 /* ===== 차트 ===== */
-const options={autoSize:true,layout:{background:{color:'#12161c'},textColor:'#8b96a5'},grid:{vertLines:{color:'#202832'},horzLines:{color:'#202832'}},rightPriceScale:{borderColor:'#303b49',minimumWidth:80},timeScale:{borderColor:'#303b49',timeVisible:true},crosshair:{mode:0}};
+const options={autoSize:true,layout:{background:{color:'#1e222d'},textColor:'#8b96a5'},grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{borderColor:'#3a4152',minimumWidth:80},timeScale:{borderColor:'#3a4152',timeVisible:true},crosshair:{mode:0}};
 const chart=LightweightCharts.createChart($('chart'),options), pane=LightweightCharts.createChart($('pane'),options), ts=chart.timeScale();
 const quiet={priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false};
 const line=(c=chart,o=quiet)=>c.addLineSeries({lineWidth:1,...o});
-const candles=chart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderVisible:false,wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
+const candles=chart.addCandlestickSeries({borderVisible:true,priceLineVisible:false,lastValueVisible:false});
+// 현재가 선과 가격표 (속이 빈 캔들에서도 색이 보이도록 직접 표시)
+const lastLine=candles.createPriceLine({price:0,lineWidth:1,lineStyle:2,lineVisible:false,axisLabelVisible:false,title:''});
 const volume=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:''});
 volume.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});
 const L={};
@@ -266,7 +293,7 @@ function countdown(){
  el.textContent=d?`${d}일 ${p(h)}시`:h?`${p(h)}:${p(m)}:${p(sec)}`:`${p(m)}:${p(sec)}`;
  el.style.top=y+10+'px';
  el.style.width=chart.priceScale('right').width()+'px';
- el.style.background=r.close>=r.open?'#22c55e':'#ef4444';
+ el.style.background=candleColor(r,rows.at(-2));
  el.hidden=false;
 }
 setInterval(countdown,200);
@@ -275,7 +302,17 @@ async function klines(end){
  if(!res.ok)throw Error('HTTP '+res.status);
  return (await res.json()).map(k=>bar(...k.slice(0,6)));
 }
-function setCandles(){candles.setData(rows);volume.setData(rows.map(vol))}
+/* 할로우 캔들: 양봉은 속 빈 몸통, 음봉은 채움. 색은 직전 종가 대비 (트레이딩뷰 방식) */
+const candleColor=(r,prev)=>r.close>=(prev?prev.close:r.open)?'#22c55e':'#ef4444';
+function hollow(r,prev){
+ const c=candleColor(r,prev);
+ return {...r,color:r.close>=r.open?'rgba(0,0,0,0)':c,borderColor:c,wickColor:c};
+}
+function showLast(){
+ const r=rows.at(-1);
+ lastLine.applyOptions({price:r.close,color:candleColor(r,rows.at(-2)),lineVisible:true,axisLabelVisible:true});
+}
+function setCandles(){candles.setData(rows.map((r,i)=>hollow(r,rows[i-1])));volume.setData(rows.map(vol));showLast()}
 
 async function load(){
  const id=++reqId;
@@ -300,7 +337,7 @@ function connect(id){
   if(msg.E)clockOffset=msg.E-Date.now();
   const r=bar(k.t,k.o,k.h,k.l,k.c,k.v);
   if(rows.at(-1).time===r.time)rows[rows.length-1]=r;else rows.push(r);
-  candles.update(r);volume.update(vol(r));showPrice(r);
+  candles.update(hollow(r,rows.at(-2)));volume.update(vol(r));showLast();showPrice(r);
   if(!timer)timer=setTimeout(()=>{timer=0;update()},500);
  };
  socket.onerror=()=>status('실시간 연결 오류','error');
@@ -413,7 +450,7 @@ function drawShapes(){
  }
  const a=xy(start),b=xy(preview);
  if(a&&b){
-  c.strokeStyle=val('textColor');c.setLineDash([5,4]);segment(c,a,b);
+  c.strokeStyle=val('lineColor');c.setLineDash([5,4]);segment(c,a,b);
   if(tool==='measure')measure(c,a,b,start,preview);
   c.setLineDash([]);
  }
@@ -456,7 +493,7 @@ function listRow(members){
  return el;
 }
 function refresh(save){
- const list=picked(),d=list[0],ed=editable(),lines=ed.filter(x=>x.type!=='text');
+ const list=picked(),d=list[0],ed=editable();
  const bundles=new Map();
  for(const x of drawings){
   const key=x.groupId||x.id;
@@ -468,7 +505,7 @@ function refresh(save){
  $('lockSel').disabled=!list.length||allLocked;
  $('delSel').disabled=!ed.length;
  $('editText').disabled=!(ed.length===1&&ed[0].type==='text');
- for(const id of ['lineColor','lineWidth','lineOpacity'])$(id).disabled=!lines.length;
+ $('textOpts').hidden=!(tool==='text'||list.some(x=>x.type==='text'));
  if(d?.type==='text'){$('textColor').value=d.color;$('textSize').value=d.fontSize}
  else if(d){$('lineColor').value=d.color;$('lineWidth').value=d.width||1;$('lineOpacity').value=d.opacity??100}
  $('hideAll').textContent=hidden?'전체 표시':'전체 숨김';
@@ -485,7 +522,8 @@ function setTool(t){
  refresh();
 }
 function add(type,a,extra){
- const d={id:Date.now(),type,a,color:val('textColor'),width:1,opacity:100,locked:false,...extra};
+ const style=type==='text'?{color:val('textColor')}:{color:val('lineColor'),width:clamp(Math.floor(num('lineWidth',1)),1,5),opacity:+val('lineOpacity')};
+ const d={id:Date.now(),type,a,width:1,opacity:100,locked:false,...style,...extra};
  drawings.push(d);setTool('none');selected=new Set([d.id]);refresh(true);
 }
 const fontSize=()=>clamp(num('textSize',14),8,48);
@@ -519,6 +557,17 @@ restyle('lineOpacity',d=>{if(d.type!=='text')d.opacity=+val('lineOpacity')});
 $('magnet').onclick=()=>{magnet=!magnet;$('magnet').textContent='자석 '+(magnet?'ON':'OFF')};
 $('hideAll').onclick=()=>{hidden=!hidden;refresh(true)};
 $('lockAll').onclick=()=>{allLocked=!allLocked;drag=null;refresh(true)};
+
+/* ===== 지표 선택 메뉴 ===== */
+function indicatorMenu(){
+ const items=[['showIchimoku','일목균형표'],['showST','Supertrend'],['showBB','볼린저밴드'],['showSAR','Parabolic SAR'],['showRSI','RSI']];
+ for(let i=0;i<10;i++)if(+val('maLen'+i)>0)items.push(['maShow'+i,`이동평균선 ${val('maLen'+i)}`]);
+ $('indMenu').replaceChildren(...items.map(([id,label])=>button((on(id)?'✓ ':'　 ')+label,()=>{
+  $(id).checked=!on(id);update();scheduleSave();indicatorMenu();
+ })));
+}
+$('indBtn').onclick=()=>{indicatorMenu();$('indMenu').hidden=!$('indMenu').hidden};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#indMenu,#indBtn'))$('indMenu').hidden=true});
 
 /* ===== 마우스/터치 ===== */
 function hit(d,p){
