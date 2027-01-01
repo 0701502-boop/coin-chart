@@ -58,13 +58,17 @@ main{min-width:0}
 #indMenu{z-index:25;display:flex;flex-direction:column;gap:2px;min-width:180px;max-height:calc(100% - 16px);overflow:auto}
 #indMenu button{text-align:left;border-color:transparent;background:transparent}
 #ctx[hidden],#ctx [hidden],#indMenu[hidden]{display:none}
+#favs{display:flex;gap:2px}
+#favMenu{position:absolute;left:8px;top:8px;z-index:25;display:grid;grid-template-columns:repeat(3,64px);gap:4px;max-height:calc(100% - 16px);overflow:auto;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:12px}
+#favMenu[hidden]{display:none}
+#favMenu small{grid-column:1/-1;color:var(--muted)}
 </style>
 </head>
 <body>
 <header>
  <button id="indBtn">ƒx 지표 ▾</button>
  <button data-market="spot">현물</button><button data-market="futures">선물</button>
- <select id="symbol"></select><select id="interval"></select>
+ <select id="symbol"></select><span id="favs"></span><select id="interval"></select><button id="favBtn" title="즐겨찾기 시간봉 편집">★ 편집</button>
  <button id="setBtn">지표 설정</button><button id="drawBtn">그리기</button><button id="syncBtn">동기화</button>
  <span id="status">연결 대기</span>
 </header>
@@ -88,6 +92,7 @@ main{min-width:0}
  <div id="pane"></div>
  <div id="panel"></div>
  <div id="indMenu" hidden></div>
+ <div id="favMenu" hidden></div>
  <div id="ctx" hidden>
   <div id="textOpts">
    <label>글자색 <input id="textColor" type="color" value="#facc15"></label>
@@ -124,12 +129,12 @@ const num=(id,d)=>+val(id)||d;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const SYNC_URL='https://coin-chart-sync.0701502.workers.dev/';
 const STORE='coinChartProSettings', CODE_STORE='coinChartSyncCode';
-const SECONDS={'1m':60,'5m':300,'15m':900,'1h':3600,'2h':7200,'4h':14400,'8h':28800,'12h':43200,'1d':86400,'1w':604800,'1M':2592000};
+const SECONDS={'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'3d':259200,'1w':604800,'1M':2592000};
 const API={
  spot:{rest:'https://api.binance.com/api/v3/klines',ws:'wss://stream.binance.com:9443/ws/'},
  futures:{rest:'https://fapi.binance.com/fapi/v1/klines',ws:'wss://fstream.binance.com/market/ws/'}
 };
-const state={market:'spot',symbol:'BTCUSDT',interval:'15m'};
+const state={market:'spot',symbol:'BTCUSDT',interval:'15m',favorites:['15m','1h','4h']};
 let rows=[],socket,reqId=0,loadingOld=false,hasMore=true,rsi=[],cloudPts=[],timer,saveTimer,frame;
 let drawings=[],selected=new Set(),tool='none',start=null,preview=null,drag=null,magnet=false,hidden=false,allLocked=false,multi=false;
 let priceLines=[],clockOffset=0,ready=false; // clockOffset: 바이낸스 서버 시간 - 내 기기 시간
@@ -685,7 +690,26 @@ function scheduleSave(){
  clearTimeout(saveTimer);
  saveTimer=setTimeout(()=>{try{localStorage.setItem(STORE,JSON.stringify(serialize()))}catch(e){console.warn(e)}},500);
 }
+function setIntervalTo(v){state.interval=v;syncHeader();load();scheduleSave()}
+function drawFavs(){
+ $('favs').replaceChildren(...Object.keys(SECONDS).filter(k=>state.favorites.includes(k)).map(k=>{
+  const b=button(k,()=>setIntervalTo(k));b.classList.toggle('active',k===state.interval);return b;
+ }));
+}
+function favMenu(){
+ const note=document.createElement('small');note.textContent='버튼으로 고정할 시간봉을 누르세요';
+ $('favMenu').replaceChildren(note,...Object.keys(SECONDS).map(k=>{
+  const fav=state.favorites.includes(k);
+  return button((fav?'★ ':'☆ ')+k,()=>{
+   state.favorites=fav?state.favorites.filter(x=>x!==k):[...state.favorites,k];
+   drawFavs();favMenu();scheduleSave();
+  });
+ }));
+}
+$('favBtn').onclick=()=>{favMenu();$('favMenu').hidden=!$('favMenu').hidden};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#favMenu,#favBtn'))$('favMenu').hidden=true});
 function syncHeader(){
+ drawFavs();
  $('symbol').value=state.symbol;$('interval').value=state.interval;
  $$('[data-market]').forEach(b=>b.classList.toggle('active',b.dataset.market===state.market));
 }
@@ -695,6 +719,7 @@ function apply(data){
  if(API[s.market])state.market=s.market;
  if([...$('symbol').options].some(o=>o.value===s.symbol))state.symbol=s.symbol;
  if(SECONDS[s.interval])state.interval=s.interval;
+ if(Array.isArray(s.favorites))state.favorites=s.favorites.filter(k=>SECONDS[k]);
  const controls={...data.controls,...data.opacitySettings};
  inputs().forEach(e=>{
   if(!(e.id in controls))return;
@@ -739,7 +764,7 @@ const openPanel=id=>{for(const p of ['panel','syncPanel'])$(p).classList.toggle(
 $('setBtn').onclick=()=>openPanel('panel');$('syncBtn').onclick=()=>openPanel('syncPanel');
 $('closeSync').onclick=()=>$('syncPanel').classList.remove('open');
 $('close').onclick=()=>$('panel').classList.remove('open');
-$('symbol').onchange=$('interval').onchange=e=>{state[e.target.id]=e.target.value;load();scheduleSave()};
+$('symbol').onchange=$('interval').onchange=e=>{state[e.target.id]=e.target.value;syncHeader();load();scheduleSave()};
 $$('[data-market]').forEach(b=>b.onclick=()=>{state.market=b.dataset.market;syncHeader();load();scheduleSave()});
 
 let active=chart; // 사용자가 조작 중인 차트만 다른 쪽에 위치를 전달
